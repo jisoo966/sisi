@@ -61,7 +61,7 @@ export const SCENERY: Record<WorldId, Road> = {
       { id: "windmill-hill", src: Q("windmill-hill"), iw: 782, ih: 420, at: 0.6, height: 0.15, base: 0.5, depth: "far", opacity: 0.9 },
       { id: "mailbox", src: Q("mailbox"), iw: 589, ih: 520, at: 2.2, height: 0.1, base: 0.5, depth: "path" },
       { id: "houses", src: Q("houses"), iw: 1102, ih: 520, at: 2.7, height: 0.165, base: 2, depth: "mid", filter: HAZE },
-      { id: "sheep", src: Q("sheep"), iw: 1105, ih: 300, at: 3.6, height: 0.045, base: 3.5, depth: "mid", filter: HAZE, opacity: 0.95 },
+      { id: "sheep", src: Q("sheep"), iw: 1105, ih: 300, at: 3.6, height: 0.085, base: 2, depth: "path" },
       { id: "village-row", src: Q("village-row"), iw: 1503, ih: 200, at: 3.8, height: 0.075, base: 0.5, depth: "far", opacity: 0.9, filter: "brightness(1.4) saturate(0.85)" },
       { id: "bench", src: Q("bench"), iw: 549, ih: 300, at: 5.6, height: 0.075, base: 0.5, depth: "path", filter: "saturate(0.45) sepia(0.35) brightness(0.92)" },
     ],
