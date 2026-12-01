@@ -74,23 +74,28 @@ export function WalkWithItPaper({
         .wwi-from { margin: 8px 2px 0; font-size: 13px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: center; }
         .wwi-from em { font-style: italic; }
         .wwi-help { display: block; margin: 10px auto 0; }
+        /* hand-drawn boxes, like every other choice, button and field in Sísí */
         .wwi-suggest {
-          display: block; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px;
-          border: 1.5px dashed var(--ink-20, rgba(0, 0, 0, 0.2)); background: transparent; cursor: pointer;
-          font-family: var(--font-editorial); font-size: 15px; color: var(--sisi-ink); text-align: center;
+          display: block; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; cursor: pointer; background: none;
+          border: 1px solid transparent; border-image: url("/assets/ui/sketch-box-thin-soft.svg") 24 / 24px / 0 stretch;
+          font-family: var(--font-editorial); font-size: var(--text-body); color: var(--sisi-ink); text-align: center;
         }
-        .wwi-suggest small { display: block; font-size: 12px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); margin-bottom: 2px; }
+        .wwi-suggest small { display: block; font-size: var(--text-meta); color: var(--ink-60); margin-bottom: 2px; }
         .wwi-actions { margin-top: 18px; display: grid; gap: 6px; justify-items: center; }
         .wwi-actions .ds-btn { width: 100%; }
-        .wwi-choices { display: grid; gap: 8px; }
+        .wwi-choices { display: flex; flex-direction: column; gap: 10px; }
         .wwi-choice {
-          width: 100%; text-align: left; padding: 12px 14px; border-radius: 14px; cursor: pointer;
-          border: 1.5px solid var(--ink-20, rgba(0, 0, 0, 0.18)); background: rgba(255, 255, 255, 0.45);
-          font-family: var(--font-editorial); font-size: 15.5px; line-height: 1.3; color: var(--sisi-ink);
+          display: flex; align-items: center; width: 100%; min-height: 56px; padding: 12px 16px; text-align: left;
+          border-radius: 14px; cursor: pointer; background: none; color: var(--sisi-ink);
+          border: 1px solid transparent; border-image: url("/assets/ui/sketch-box-thin-ink.svg") 24 / 24px / 0 stretch;
+          font-family: var(--font-editorial); font-size: var(--text-body); line-height: 1.3;
+          transition: background-color var(--motion-instant) ease, opacity var(--motion-instant) ease;
         }
-        .wwi-choice[aria-pressed="true"] { border-color: var(--sisi-ink); background: #fff; }
-        .wwi-choice--own { border-style: dashed; color: var(--ink-80); }
-        .wwi-choice--wait { color: transparent; background: linear-gradient(90deg, rgba(0,0,0,0.04), rgba(0,0,0,0.09), rgba(0,0,0,0.04)); background-size: 200% 100%; animation: wwiWait 1.4s linear infinite; border-color: transparent; }
+        .wwi-choice:hover { background: var(--ink-08); }
+        .wwi-choice[aria-pressed="true"] { border-image-source: url("/assets/ui/sketch-box-bold-ink.svg"); background: var(--ink-08); }
+        .wwi-choices.has-pick .wwi-choice[aria-pressed="false"] { opacity: 0.55; }
+        .wwi-choice--own { border-image-source: url("/assets/ui/sketch-box-thin-soft.svg"); color: var(--ink-60); }
+        .wwi-choice--wait { color: transparent; border-image-source: url("/assets/ui/sketch-box-thin-soft.svg"); background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.07), rgba(0,0,0,0.03)); background-size: 200% 100%; animation: wwiWait 1.4s linear infinite; }
         @keyframes wwiWait { to { background-position: -200% 0; } }
         .wwi-own { width: 100%; margin-top: 8px; }
       `}</style>
@@ -196,7 +201,7 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
         <Pane k="choose">
           <p className="t-card-title wwi-q">What is one small thing you could do toward it today?</p>
           <p className="t-body wwi-sub">It can be very small.</p>
-          <div className="wwi-choices" role="group" aria-label="Small steps">
+          <div className={`wwi-choices${own === null && picked ? " has-pick" : ""}`} role="group" aria-label="Small steps">
             {(steps ?? ["", "", ""]).map((s, i) =>
               steps ? (
                 <button
