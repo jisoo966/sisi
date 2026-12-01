@@ -24,6 +24,7 @@ export function MomentCapture({
   onClose,
   question,
   forStar = null,
+  onSaved,
 }: {
   open: boolean;
   /** @deprecated captures are no longer linked to the Current Star automatically */
@@ -33,6 +34,8 @@ export function MomentCapture({
   question?: string;
   /** the wish she asked about (chosen already; can be changed) */
   forStar?: Star | null;
+  /** a moment was kept (e.g. the postcard at the end of Walk with it) */
+  onSaved?: () => void;
 }) {
   const [photo, setPhoto] = useState<WritingPhoto | null>(null);
   const [text, setText] = useState("");
@@ -100,6 +103,7 @@ export function MomentCapture({
       setText("");
       setWish(null);
       setKind(null);
+      onSaved?.();
       onClose();
       setToast(wish ? `Kept. It’s part of “${wish.wish}” now.` : "Kept. It’s in your Moments.");
     } catch {

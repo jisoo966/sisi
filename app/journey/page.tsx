@@ -95,12 +95,14 @@ import { useJourneyPhase } from "@/lib/useJourneyPhase";
 import { useStarAscent } from "@/lib/useStarAscent";
 import { createClient } from "@/lib/supabase/client";
 import { ensureTodaysMessage, type AngelMessage } from "@/lib/angelMessages";
-import { loadSigns, loadStars, type Star, restStar, walkingStars } from "@/lib/myStars";
+import { addSign, loadSigns, loadStars, type Star, restStar, walkingStars } from "@/lib/myStars";
 import { loadMoments } from "@/lib/momentStore";
 import { readAndMarkVisit, suggestionFor, type Suggestion } from "@/lib/todaysSuggestion";
 import { careByStar } from "@/lib/starCare";
 import { logActivity } from "@/lib/starActivity";
 import { primeKeyboard } from "@/lib/keyboard";
+import { WalkWithItPaper } from "@/components/sisi/journey-v2/WalkWithItPaper";
+import { affirmationFor, asSentence, getToday, markToday, setAffirmation, TODAY_EVENT, type Today } from "@/lib/today";
 
 // LEGACY — Journey v1 (video world + path-following fox + BottomNav).
 // Preserved intentionally so the old world can be restored if v2 needs revert.
@@ -431,6 +433,24 @@ export default function JourneyPage() {
    *  while you're among the Stars) it must not hide the tabs. */
   /** "Leave a small note" after a walk: the writing page, right here */
   const [noteOpen, setNoteOpen] = useState(false);
+  // "Walk with it" from the home: ① the words (affirm), ③④ after the walk (step)
+  const [wwi, setWwi] = useState<null | "affirm" | "step">(null);
+  const [wwiStar, setWwiStar] = useState<Star | null>(null);
+  /** a postcard was offered at the end of the walk: when it closes, the walk is kept */
+  const postcardPending = useRef(false);
+  // today's quiet record (read · small step · postcard); "Later" hides the home line for this visit
+  const [today, setToday] = useState<Today>({ date: "" });
+  const [todayLater, setTodayLater] = useState(false);
+  useEffect(() => {
+    const on = () => setToday(getToday());
+    on();
+    window.addEventListener(TODAY_EVENT, on);
+    window.addEventListener("focus", on);
+    return () => {
+      window.removeEventListener(TODAY_EVENT, on);
+      window.removeEventListener("focus", on);
+    };
+  }, []);
   /** the very first Starlight earned in the meadow: Sísí says what it is, once */
   const [firstLightLine, setFirstLightLine] = useState(false);
   const firstLightPending = useRef(false);
@@ -438,7 +458,7 @@ export default function JourneyPage() {
   const [visitAsk, setVisitAsk] = useState<null | "ask" | "time">(null);
   /** once, on a quiet walk: Sísí says what the pencil is for (it glows) */
   const [pencilLine, setPencilLine] = useState(false);
-  const panelOpen = practiceOpen || momentOpen || noteOpen || visitAsk === "time" || createOpen || ((satchelOpen || eveningOpen) && isWalking);
+  const panelOpen = practiceOpen || momentOpen || noteOpen || wwi !== null || visitAsk === "time" || createOpen || ((satchelOpen || eveningOpen) && isWalking);
   // Meadow star tapped → view the Current Star once we arrive above.
   const [viewCurrentOnArrival, setViewCurrentOnArrival] = useState(false);
   // Little Light note shown in the meadow (e.g. after a meaningful talk).
@@ -779,7 +799,7 @@ export default function JourneyPage() {
   // a focused moment and a particularly meaningful line. Writing slows the
   // world to ~12% while she rests; talking as you walk slows it to ~40%.
   const [speaking, setSpeaking] = useState(false);
-  const [walkLine, setWalkLine] = useState<null | "intro" | "done">(null);
+  const [walkLine, setWalkLine] = useState<null | "intro" | "done" | "kept">(null);
   const walkLineRef = useRef(walkLine);
   walkLineRef.current = walkLine;
   // (walking with a wish never stops the world: Sísí keeps walking as she speaks)
@@ -910,6 +930,44 @@ export default function JourneyPage() {
     setWalkLine(null);
     backToMeadow();
   };
+  // the home's "Walk with it": first the words (①), then the walk itself (②)
+  const openTodayWalk = (s: Star) => {
+    setWwiStar(s);
+    setWwi("affirm");
+  };
+  const beginTodayWalk = (words: string) => {
+    const s = wwiStar;
+    setWwi(null);
+    if (!s) return;
+    setAffirmation(s.id, words);
+    markToday({ read: true, starId: s.id });
+    startWalkWith(s);
+  };
+  // ③ the small step (kept on the wish, as a small step), then ④ maybe a postcard
+  const chooseStep = (step: string | null) => {
+    const s = wwiStar ?? carried;
+    if (!step || !s) {
+      setWwi(null);
+      setWalkLine("kept");
+      return;
+    }
+    markToday({ step });
+    addSign(s.id, step, "manual", "small_step")
+      .then((sign) => awardStarlight({ source: "small_step_saved", sourceId: sign.id, starId: s.id }))
+      .catch(() => {});
+  };
+  const choosePostcard = (keep: boolean) => {
+    const s = wwiStar ?? carried;
+    setWwi(null);
+    if (!keep || !s) {
+      setWalkLine("kept");
+      return;
+    }
+    postcardPending.current = true;
+    setMomentAsk({ question: "How is this moment connected to your wish?", star: s });
+    primeKeyboard();
+    setMomentOpen(true);
+  };
   // once we've landed, Sísí says a few words, then lets you simply walk
   useEffect(() => {
     if (!carried || isStarView || busy || walkLine) return;
@@ -943,6 +1001,7 @@ export default function JourneyPage() {
       setWalkWarm((n) => n + 1);
       walkLineRef.current = "done"; // known at once (the award below may land before the render)
       setWalkLine("done");
+      markToday({ walked: true, starId: carried.id });
       // once a day for walking, whichever wish (the shared "✦ +1" shows it)
       awardStarlight({ source: "walk_with_it_completed", sourceId: `walk:${localDate()}`, starId: carried.id });
     }, 1000);
@@ -950,7 +1009,7 @@ export default function JourneyPage() {
   }, [carried, isWalking, busy, panelOpen, chatOpen]);
   // the line rests a little while, then Sísí simply walks on
   useEffect(() => {
-    if (walkLine !== "done") return;
+    if (walkLine !== "kept") return;
     const t = setTimeout(() => {
       setWalkLine(null);
       // first her word on the first Starlight, then (once it has rested) may she visit?
@@ -1068,13 +1127,16 @@ export default function JourneyPage() {
         if (document.documentElement.classList.contains("sms-open")) return; // the Star screen says it
         markHint("firstStarlight");
         // a walk's own line comes first ("You made space…"); the award lands with it
-        if (walkLineRef.current === "done") firstLightPending.current = true;
+        if (walkLineRef.current === "done" || walkLineRef.current === "kept") firstLightPending.current = true;
         else setFirstLightLine(true);
       }),
     [],
   );
   // while she explains the first Starlight, the tool where its worlds live glows
   const pointingAtWorlds = firstLightLine && !walkLine && tour === 0 && isWalking;
+  // the home's one invitation (until today's walk, or "Later" for this visit)
+  const todayLineOn =
+    !!featuredStar && !carried && !today.walked && !todayLater && tour === 0 && !firstLightLine && first === null && !walkLine && starsLoaded;
   useEffect(() => {
     document.documentElement.classList.toggle("first-light", pointingAtWorlds);
     return () => document.documentElement.classList.remove("first-light");
@@ -1729,6 +1791,26 @@ export default function JourneyPage() {
                     { label: "Keep walking", quiet: true, act: firstLightSeen },
                   ],
                 }
+              : todayLineOn && featuredStar
+              ? {
+                  // the home's one invitation: the words you walk with today
+                  key: `today-${featuredStar.id}`,
+                  kicker: `${tod?.greeting ?? "Hello"}${name ? `, ${name}` : ""}. Today we walk with`,
+                  text: (
+                    <>
+                      <em className="today-words">“{asSentence(affirmationFor(featuredStar)).replace(/[.]$/, "")}.”</em>
+                      <span className="today-checks" aria-label="Today">
+                        <span className={today.read ? "is-done" : ""}>{today.read ? "✓" : "○"} read</span>
+                        <span className={today.step ? "is-done" : ""}>{today.step ? "✓" : "○"} small step</span>
+                        <span className={today.postcard ? "is-done" : ""}>{today.postcard ? "✓" : "○"} postcard</span>
+                      </span>
+                    </>
+                  ),
+                  actions: [
+                    { label: "Walk with it", act: () => openTodayWalk(featuredStar) },
+                    { label: "Later", quiet: true, act: () => setTodayLater(true) },
+                  ],
+                }
               : helloLine && !carried
               ? {
                   key: helloLine.key,
@@ -1782,7 +1864,7 @@ export default function JourneyPage() {
                     { label: "Keep walking", act: endReveal, quiet: true },
                   ],
                 }
-              : pencilLine
+              : pencilLine && !(carried && walkLine) // her words on the walk come first
               ? {
                   key: "pencil-told",
                   text: "When something small happens along the way, you can keep it here.",
@@ -1817,16 +1899,46 @@ export default function JourneyPage() {
                     // true (living in the end); then it simply rides along in the sky
                     text: (
                       <>
-                        “{carried.wish.trim().replace(/[.。]$/, "")}.”
+                        “{affirmationFor(carried).replace(/[.。]$/, "")}.”
                         <br />
-                        Let’s walk with it a little, today.
+                        Let’s walk with it a little. Picture it already here.
                       </>
                     ),
                   }
-                : {
+                : walkLine === "done"
+                ? {
                     // the walk is time given to the wish (not progress toward it)
                     key: "walk-done",
-                    text: "You made space for this wish today.",
+                    text: (
+                      <>
+                        You made space for this wish today.
+                        <br />
+                        Is there one small thing you could do toward it?
+                      </>
+                    ),
+                    actions: [
+                      {
+                        label: "Choose one",
+                        act: () => {
+                          setWwiStar(carried);
+                          setWwi("step");
+                        },
+                      },
+                      { label: "Not today", quiet: true, act: () => setWalkLine("kept") },
+                    ],
+                  }
+                : {
+                    // ⑤ kept — what you chose stays with you; nothing is promised
+                    key: "walk-kept",
+                    text: today.step ? (
+                      <>
+                        Today’s walk is kept. Your small step: <em>{today.step.replace(/[.]$/, "")}</em>.
+                        <br />
+                        Whenever you do it, tell me how it felt.
+                      </>
+                    ) : (
+                      "Today’s walk is kept. Come back whenever you like."
+                    ),
                     // written right here, never a trip up to the Stars
                     actions: [{ label: "Leave a small note", act: () => { primeKeyboard(); setNoteOpen(true); setWalkLine(null); }, quiet: true }],
                   }
@@ -1939,6 +2051,20 @@ export default function JourneyPage() {
           />
         )}
 
+        <WalkWithItPaper
+          open={wwi !== null && isWalking}
+          mode={wwi ?? "affirm"}
+          star={wwiStar}
+          onClose={() => {
+            const was = wwi;
+            setWwi(null);
+            if (was === "step") setWalkLine("kept"); // put away after the walk: still kept
+          }}
+          onBegin={beginTodayWalk}
+          onStep={chooseStep}
+          onPostcard={choosePostcard}
+        />
+
         <DailyPractice
           open={practiceOpen && isWalking}
           star={featuredStar}
@@ -1971,9 +2097,16 @@ export default function JourneyPage() {
           star={featuredStar}
           question={momentAsk?.question}
           forStar={momentAsk?.star ?? null}
+          onSaved={() => {
+            if (postcardPending.current) markToday({ postcard: true });
+          }}
           onClose={() => {
             setMomentOpen(false);
             setMomentAsk(null);
+            if (postcardPending.current) {
+              postcardPending.current = false;
+              setWalkLine("kept");
+            }
           }}
         />
         <EveningReflection

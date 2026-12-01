@@ -332,6 +332,10 @@ export function CompanionCues({
         .cc-thought.sisi-speech.has-x { padding-right: 40px; }
         .cc-thought.sisi-speech.has-actions { padding-top: 14px; padding-bottom: 14px; } /* a chip carries its own edge */
         .cc-thought-text { margin: 0; font-family: var(--font-editorial); font-size: var(--text-speech); line-height: var(--leading-dialogue); } /* Sísí's voice: one size everywhere */
+        /* the home's line: the words you walk with today, and today's quiet checks */
+        .today-words { display: block; font-style: italic; font-size: 1.12em; line-height: 1.3; }
+        .today-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--font-ui); font-size: var(--text-meta); color: var(--ink-60); }
+        .today-checks .is-done { color: var(--sisi-ink); }
         .cc-kicker { margin: 0 0 4px; font-family: var(--font-ui); font-weight: 500; font-size: var(--text-meta); color: var(--ink-60); letter-spacing: 0.005em; }
         /* her choices sit on one row under her words (Yes, please · Not now) */
         .cc-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 8px 0 0 -12px; }
