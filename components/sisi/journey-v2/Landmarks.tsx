@@ -75,7 +75,7 @@ export function Landmarks({
               height: `${(m.height * 100).toFixed(2)}%`,
               aspectRatio: `${bw} / ${bh}`,
               opacity: m.opacity ?? 1,
-              filter,
+              filter: [m.filter, filter].filter(Boolean).join(" ") || undefined,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

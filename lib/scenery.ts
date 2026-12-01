@@ -34,16 +34,21 @@ export type Landmark = {
   /** painted bottom, in % of screen height from the walking line
    *  (0 = standing on the path line; negative = lower, in the near grass) */
   base?: number;
-  /** "far": on the horizon, slow and faint · "path": by the road, at walking speed */
-  depth: "far" | "path";
+  /** "far": on the horizon, slow and faint · "mid": a step back from the road,
+   *  a little slower · "path": beside the road, at walking speed */
+  depth: "far" | "mid" | "path";
   opacity?: number;
+  /** a CSS filter to settle a picture into the scene (haze, softer colour) */
+  filter?: string;
 };
 
 export type Road = { minutes: number; marks: Landmark[] };
 
 /** speed of each depth, × ground */
-export const DEPTH_RATIO: Record<Landmark["depth"], number> = { far: 0.16, path: 1 };
+export const DEPTH_RATIO: Record<Landmark["depth"], number> = { far: 0.16, mid: 0.6, path: 1 };
 
+/** a step back: a little hazier, a little softer than what stands by the road */
+const HAZE = "saturate(0.8) brightness(0.92) contrast(0.9)";
 const Q = (name: string) => `/V2/scenery/quiet-meadow/${name}.webp`;
 
 export const SCENERY: Record<WorldId, Road> = {
@@ -52,13 +57,13 @@ export const SCENERY: Record<WorldId, Road> = {
   "quiet-meadow": {
     minutes: 7,
     marks: [
-      { id: "signpost", src: Q("signpost"), iw: 342, ih: 640, at: 0.3, height: 0.17, base: -1.5, depth: "path" },
+      { id: "signpost", src: Q("signpost"), iw: 342, ih: 640, at: 0.3, height: 0.16, base: 0.5, depth: "path" },
       { id: "windmill-hill", src: Q("windmill-hill"), iw: 782, ih: 420, at: 0.6, height: 0.15, base: 0.5, depth: "far", opacity: 0.9 },
-      { id: "mailbox", src: Q("mailbox"), iw: 589, ih: 520, at: 2.2, height: 0.11, base: -0.5, depth: "path" },
-      { id: "houses", src: Q("houses"), iw: 1102, ih: 520, at: 2.7, height: 0.2, base: -0.5, depth: "path" },
-      { id: "sheep", src: Q("sheep"), iw: 1105, ih: 300, at: 3.6, height: 0.085, base: 2, depth: "path" },
-      { id: "village-row", src: Q("village-row"), iw: 1503, ih: 200, at: 3.8, height: 0.06, base: 0.5, depth: "far", opacity: 0.85 },
-      { id: "bench", src: Q("bench"), iw: 549, ih: 300, at: 5.6, height: 0.08, base: 0, depth: "path" },
+      { id: "mailbox", src: Q("mailbox"), iw: 589, ih: 520, at: 2.2, height: 0.1, base: 0.5, depth: "path" },
+      { id: "houses", src: Q("houses"), iw: 1102, ih: 520, at: 2.7, height: 0.165, base: 2, depth: "mid", filter: HAZE },
+      { id: "sheep", src: Q("sheep"), iw: 1105, ih: 300, at: 3.6, height: 0.045, base: 3.5, depth: "mid", filter: HAZE, opacity: 0.95 },
+      { id: "village-row", src: Q("village-row"), iw: 1503, ih: 200, at: 3.8, height: 0.075, base: 0.5, depth: "far", opacity: 0.9, filter: "brightness(1.4) saturate(0.85)" },
+      { id: "bench", src: Q("bench"), iw: 549, ih: 300, at: 5.6, height: 0.075, base: 0.5, depth: "path", filter: "saturate(0.45) sepia(0.35) brightness(0.92)" },
     ],
   },
   // 🌉 by the water: reeds, a small dock, ducks, a willow, stepping stones…

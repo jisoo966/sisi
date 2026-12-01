@@ -1443,7 +1443,9 @@ export default function JourneyPage() {
               seamOverlap={2}
             />
           )}
-          {/* the road's own sights beside the path (lib/scenery): a house, a well… */}
+          {/* the road's own sights (lib/scenery): a step back (houses, sheep),
+              then beside the path (a signpost, a bench) — the path itself stays clear */}
+          <Landmarks world={world} depth="mid" filter={TOD_GRADE} zIndex={2} />
           <Landmarks world={world} depth="path" filter={TOD_GRADE} zIndex={2} />
           <ParallaxLayer
             className="jw-path tod-grade"
