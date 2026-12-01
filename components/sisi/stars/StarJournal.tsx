@@ -354,7 +354,7 @@ function Walked({ days }: { days: string[] }) {
 function sisiSays(kind: JournalKind, marks: StarMarks, total: number): string {
   if (kind === "walked") return marks.walked > 0 ? "You keep making space for this wish." : "Walk with this wish, and I’ll keep the days for you.";
   if (kind === "pictured") return marks.pictured > 0 ? "You keep seeing it as yours. That is how it begins to feel real." : "Picture it, and I’ll keep what you see here.";
-  if (kind === "reflected") return marks.reflected > 0 ? "Look, it’s already finding its way to you." : "When you notice a sign or take a small step, keep it here.";
+  if (kind === "reflected") return marks.reflected > 0 ? "Look at all you have noticed along the way." : "When you notice a sign or take a small step, keep it here.";
   const done = total + marks.walked;
   return done >= 6 ? "Look how much you’ve done for this wish." : done > 0 ? "You’ve already begun. Every step stays here." : "Your journey with this wish begins here.";
 }

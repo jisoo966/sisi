@@ -124,7 +124,7 @@ const PRACTICES = [
   // what counts, said before you start: choosing it makes today a day walked
   // (lib/starActivity); half a minute together adds the day's Starlight
   { id: "walk", title: "Walk with it", desc: "Carry it into your Journey. Today becomes a day walked with it." },
-  { id: "reflect", title: "Reflect on today", desc: "Notice a sign or a small step. Proof it’s on its way." },
+  { id: "reflect", title: "Reflect on today", desc: "Notice a sign or a small step, and keep it with this wish." },
 ] as const;
 
 /** What Sísí says (and how she looks) in each moment. */
