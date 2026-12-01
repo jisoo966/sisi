@@ -57,9 +57,14 @@ export function WalkWithItPaper({
       {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} /> : <Step key={`s-${star.id}`} star={star} onStep={onStep} onPostcard={onPostcard} />)}
       <style jsx global>{`
         .wwi-body { padding-bottom: 4px; }
-        .wwi-lead { margin: 2px 0 14px; color: var(--ink-80); text-align: center; }
-        .wwi-q { margin: 2px 0 4px; text-align: center; }
-        .wwi-sub { margin: 0 0 16px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: center; }
+        /* Sísí speaks: her lines, left-aligned like the title above them */
+        .wwi-lead, .wwi-q, .wwi-sub {
+          text-align: left; font-family: var(--font-editorial); font-weight: 400;
+          font-size: clamp(18px, 4.9vw, 20px); line-height: 1.35; text-wrap: pretty;
+        }
+        .wwi-lead { margin: 0 0 16px; color: var(--sisi-ink); }
+        .wwi-q { margin: 0; color: var(--sisi-ink); }
+        .wwi-sub { margin: 2px 0 18px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); }
         .wwi-words {
           width: 100%;
           min-height: 92px;
@@ -71,7 +76,7 @@ export function WalkWithItPaper({
           text-align: center;
           padding: 16px 14px;
         }
-        .wwi-from { margin: 8px 2px 0; font-size: 13px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: center; }
+        .wwi-from { margin: 8px 2px 0; font-size: 13px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
         .wwi-from em { font-style: italic; }
         .wwi-help { display: block; margin: 10px auto 0; }
         /* hand-drawn boxes, like every other choice, button and field in Sísí */
@@ -133,7 +138,7 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
 
   return (
     <Pane k="affirm">
-      <p className="t-body wwi-lead">
+      <p className="wwi-lead">
         Read it slowly.
         <br />
         Change any word that doesn’t feel like yours.
@@ -199,8 +204,8 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
     <AnimatePresence mode="wait" initial={false}>
       {stage === "choose" ? (
         <Pane k="choose">
-          <p className="t-card-title wwi-q">What is one small thing you could do toward it today?</p>
-          <p className="t-body wwi-sub">It can be very small.</p>
+          <p className="wwi-q">What is one small thing you could do toward it today?</p>
+          <p className="wwi-sub">It can be very small.</p>
           <div className={`wwi-choices${own === null && picked ? " has-pick" : ""}`} role="group" aria-label="Small steps">
             {(steps ?? ["", "", ""]).map((s, i) =>
               steps ? (
@@ -256,8 +261,8 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
         </Pane>
       ) : (
         <Pane k="postcard">
-          <p className="t-card-title wwi-q">Keep this moment?</p>
-          <p className="t-body wwi-sub">
+          <p className="wwi-q">Keep this moment?</p>
+          <p className="wwi-sub">
             A photo or a few words, if you like.
             <br />
             How is it connected to your wish?
