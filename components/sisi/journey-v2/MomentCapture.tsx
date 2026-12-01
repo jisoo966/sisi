@@ -25,6 +25,7 @@ export function MomentCapture({
   question,
   forStar = null,
   onSaved,
+  quiet = false,
 }: {
   open: boolean;
   /** @deprecated captures are no longer linked to the Current Star automatically */
@@ -36,6 +37,8 @@ export function MomentCapture({
   forStar?: Star | null;
   /** a moment was kept (e.g. the postcard at the end of Walk with it) */
   onSaved?: () => void;
+  /** Sísí says it herself (Walk with it): no toast, no Starlight notice */
+  quiet?: boolean;
 }) {
   const [photo, setPhoto] = useState<WritingPhoto | null>(null);
   const [text, setText] = useState("");
@@ -96,7 +99,7 @@ export function MomentCapture({
         starId: wish?.id ?? null, // only if the person chose one
       });
       // kept on a wish: the same Starlight as anywhere else a moment is kept on one
-      if (wish) awardStarlight({ source: kind === "small_step" ? "small_step_saved" : "something_good_saved", sourceId: saved.id, starId: wish.id });
+      if (wish) awardStarlight({ source: kind === "small_step" ? "small_step_saved" : "something_good_saved", sourceId: saved.id, starId: wish.id, silent: quiet });
       markHint("capture");
       markHint("moments"); // their first Moment — Moments needn't explain itself now
       setPhoto(null);
@@ -105,7 +108,7 @@ export function MomentCapture({
       setKind(null);
       onSaved?.();
       onClose();
-      setToast(wish ? `Kept. It’s part of “${wish.wish}” now.` : "Kept. It’s in your Moments.");
+      if (!quiet) setToast(wish ? `Kept. It’s part of “${wish.wish}” now.` : "Kept. It’s in your Moments.");
     } catch {
       setError("It didn’t save just now. Try once more?");
     }

@@ -954,7 +954,7 @@ export default function JourneyPage() {
     }
     markToday({ step });
     addSign(s.id, step, "manual", "small_step")
-      .then((sign) => awardStarlight({ source: "small_step_saved", sourceId: sign.id, starId: s.id }))
+      .then((sign) => awardStarlight({ source: "small_step_saved", sourceId: sign.id, starId: s.id, silent: true }))
       .catch(() => {});
   };
   const choosePostcard = (keep: boolean) => {
@@ -1937,12 +1937,12 @@ export default function JourneyPage() {
                     key: "walk-kept",
                     text: today.step ? (
                       <>
-                        Today’s walk is kept. Your small step: <em>{today.step.replace(/[.]$/, "")}</em>.
+                        {today.postcard ? "Today’s walk and its postcard are kept." : "Today’s walk is kept."} Your small step: <em>{today.step.replace(/[.]$/, "")}</em>.
                         <br />
                         Whenever you do it, tell me how it felt.
                       </>
                     ) : (
-                      "Today’s walk is kept. Come back whenever you like."
+                      today.postcard ? "Today’s walk and its postcard are kept. Come back whenever you like." : "Today’s walk is kept. Come back whenever you like."
                     ),
                     // written right here, never a trip up to the Stars
                     actions: [{ label: "Leave a small note", act: () => { primeKeyboard(); setNoteOpen(true); setWalkLine(null); }, quiet: true }],
@@ -2102,6 +2102,8 @@ export default function JourneyPage() {
           star={featuredStar}
           question={momentAsk?.question}
           forStar={momentAsk?.star ?? null}
+          // the postcard of Walk with it: Sísí's kept line says it, nothing else
+          quiet={!!momentAsk && postcardPending.current}
           onSaved={() => {
             if (postcardPending.current) markToday({ postcard: true });
           }}
