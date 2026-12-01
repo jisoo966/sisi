@@ -17,6 +17,7 @@ import { ParallaxLayer } from "@/components/sisi/journey-v2/ParallaxLayer";
 // ForegroundOccluder / ForegroundClusters (earlier time-based spawners) stay
 // on disk; the world now uses the distance-based PassingSprites.
 import { PassingSprites } from "@/components/sisi/journey-v2/PassingSprites";
+import { Landmarks } from "@/components/sisi/journey-v2/Landmarks";
 import { TimeOfDaySky } from "@/components/sisi/journey-v2/TimeOfDaySky";
 import { CloudField } from "@/components/sisi/journey-v2/CloudField";
 import { MeadowStrip } from "@/components/sisi/journey-v2/MeadowStrip";
@@ -1337,6 +1338,8 @@ export default function JourneyPage() {
             zIndex={1}
             className="passing-trees"
           />}
+          {/* the road's far sights (lib/scenery): a windmill, a far roof… */}
+          <Landmarks world={world} depth="far" zIndex={1} />
           {/* distant weather: between the far landscape and the mid landscape */}
           {!isStarView && <WeatherLayer state={wx} depth="far" zIndex={1} />}
           <ParallaxLayer
@@ -1440,6 +1443,8 @@ export default function JourneyPage() {
               seamOverlap={2}
             />
           )}
+          {/* the road's own sights beside the path (lib/scenery): a house, a well… */}
+          <Landmarks world={world} depth="path" filter={TOD_GRADE} zIndex={2} />
           <ParallaxLayer
             className="jw-path tod-grade"
             key={`path-${scene.id}`}

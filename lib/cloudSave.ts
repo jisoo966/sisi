@@ -44,6 +44,7 @@ const KEPT = [
   "sisi:companion",
   "sisi:gifts",
   "sisi:today-v1",
+  "sisi:route",
   "sisi:affirmations",
   "sisi:moment-links",
   "sisi:haptics-pref",
