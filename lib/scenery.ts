@@ -44,10 +44,23 @@ export type Road = { minutes: number; marks: Landmark[] };
 /** speed of each depth, × ground */
 export const DEPTH_RATIO: Record<Landmark["depth"], number> = { far: 0.16, path: 1 };
 
+const Q = (name: string) => `/V2/scenery/quiet-meadow/${name}.webp`;
+
 export const SCENERY: Record<WorldId, Road> = {
   // 🌾 a small village road: a lone tree, a fence, a little house, a
   //    mailbox, a windmill far away, haystacks, a stone well, a bench…
-  "quiet-meadow": { minutes: 7, marks: [] },
+  "quiet-meadow": {
+    minutes: 7,
+    marks: [
+      { id: "signpost", src: Q("signpost"), iw: 342, ih: 640, at: 0.3, height: 0.17, base: -1.5, depth: "path" },
+      { id: "windmill-hill", src: Q("windmill-hill"), iw: 782, ih: 420, at: 0.6, height: 0.15, base: 0.5, depth: "far", opacity: 0.9 },
+      { id: "mailbox", src: Q("mailbox"), iw: 589, ih: 520, at: 2.2, height: 0.11, base: -0.5, depth: "path" },
+      { id: "houses", src: Q("houses"), iw: 1102, ih: 520, at: 2.7, height: 0.2, base: -0.5, depth: "path" },
+      { id: "sheep", src: Q("sheep"), iw: 1105, ih: 300, at: 3.6, height: 0.085, base: 2, depth: "path" },
+      { id: "village-row", src: Q("village-row"), iw: 1503, ih: 200, at: 3.8, height: 0.06, base: 0.5, depth: "far", opacity: 0.85 },
+      { id: "bench", src: Q("bench"), iw: 549, ih: 300, at: 5.6, height: 0.08, base: 0, depth: "path" },
+    ],
+  },
   // 🌉 by the water: reeds, a small dock, ducks, a willow, stepping stones…
   "bridge-pond": { minutes: 7, marks: [] },
   // 🦋 deep woods: mushrooms, a tiny door in a stump, a stone lantern…
