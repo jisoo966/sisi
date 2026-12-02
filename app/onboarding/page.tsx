@@ -228,6 +228,8 @@ export default function OnboardingPage() {
                 transition={{ duration: 1.3, delay: 1.35, ease: "easeOut", times: [0, 0.35, 1] }}
               />
             </div>
+            {/* while you type, she steps up above the field (a little smaller), never behind it */}
+            <div className="onb-stand">
             {/* …the ground under her, then Sísí herself */}
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1.7 }}>
               <Ground />
@@ -241,6 +243,7 @@ export default function OnboardingPage() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ opacity: { duration: 0.5, delay: 1.6 }, default: { type: "spring", stiffness: 260, damping: 18, delay: 1.6 } }}
             />
+            </div>
             <AnimatePresence>
               {step === "name" && (
                 <motion.div
@@ -489,6 +492,18 @@ export default function OnboardingPage() {
         .onb-screen {
           mix-blend-mode: screen;
         }
+        .onb-stand {
+          position: absolute;
+          inset: 0;
+          pointer-events: none;
+          /* her paws (223px up) are the point she scales around */
+          transform-origin: 50% calc(100% - 223px);
+          transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        /* keyboard up: paws just above the name field (field top = keyboard + 60px) */
+        html.kb-open .onb-stand {
+          transform: translateY(calc(143px - var(--ds-kb, 0px))) scale(0.72);
+        }
         /* the gathering point: just above Sísí's head */
         .onb-gather {
           position: absolute;
@@ -530,6 +545,7 @@ export default function OnboardingPage() {
           pointer-events: none;
         }
         .onb-bubble {
+          transition: top 260ms cubic-bezier(0.22, 1, 0.36, 1);
           position: absolute;
           left: 44px;
           right: 44px;
@@ -677,6 +693,13 @@ export default function OnboardingPage() {
           flex: none;
         }
         @media (max-height: 700px) {
+          /* a short screen with the keyboard up: her words move to the top, she stands a little smaller */
+          html.kb-open .onb-bubble {
+            top: calc(var(--safe-top, 0px) + 20px);
+          }
+          html.kb-open .onb-stand {
+            transform: translateY(calc(143px - var(--ds-kb, 0px))) scale(0.6);
+          }
           .onb-ways-wrap {
             top: calc(var(--safe-top, 0px) + 300px);
           }
