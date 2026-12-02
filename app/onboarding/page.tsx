@@ -405,8 +405,8 @@ export default function OnboardingPage() {
                 initial={{ y: 30, opacity: 0 }}
                 animate={{ y: 0, opacity: 1, transition: { duration: 0.5, delay: 0.2 } }}
               >
-                <Way icon={<IconPath size={24} />}>Each day, one small thing for your Star.</Way>
-                <Way icon={<IconPencil size={24} />}>When something good happens, keep it.</Way>
+                <Way icon={<IconPath size={24} />}>Each day, we walk a little with your wish.</Way>
+                <Way icon={<IconPencil size={24} />}>Then one small step, and a postcard if you like.</Way>
                 <Way icon={<IconMoon size={24} />}>At night, I’ll ask what felt good.</Way>
               </motion.div>
             </div>

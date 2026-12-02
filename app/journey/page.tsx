@@ -736,7 +736,11 @@ export default function JourneyPage() {
       if (walkId) {
         loadStars().then((list) => {
           const s = list.find((x) => x.id === walkId);
-          if (s) setCarried(s);
+          if (!s) return;
+          // the same as setting out from the home: the day counts, the words were read
+          logActivity(s.id, "walk");
+          markToday({ read: true, starId: s.id });
+          setCarried(s);
         });
         window.history.replaceState(null, "", "/journey");
       }
