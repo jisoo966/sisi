@@ -629,12 +629,13 @@ export default function OnboardingPage() {
            its edge), so the words you're writing and the button stay in view */
         html.kb-open .onb-sheet-wrap {
           top: auto;
+          bottom: 0; /* the paper runs on under the keyboard (no sky at its corners) */
         }
         html.kb-open .onb-sheet {
           position: relative;
           inset: auto;
-          max-height: calc(100dvh - var(--ds-kb, 0px) - var(--safe-top, 0px) - 112px);
-          padding-bottom: 16px;
+          max-height: calc(100dvh - var(--safe-top, 0px) - 112px);
+          padding-bottom: calc(var(--ds-kb, 0px) + 16px);
         }
         .ds-reply-chip.is-picked {
           background: var(--ink-08);
