@@ -51,6 +51,13 @@ const STARTERS: { label: string; wish: string }[] = [
   { label: "Meaningful work", wish: "I do work I love, and it loves me back." },
 ];
 
+/** stardust: where each mote starts (px from the gathering point) and its delay (s) */
+const DUST: [number, number, number][] = [
+  [-150, -260, 0], [120, -300, 0.08], [-60, -340, 0.16], [170, -180, 0.05], [-180, -120, 0.12],
+  [60, -220, 0.22], [-110, -200, 0.28], [140, -90, 0.18], [-30, -280, 0.34], [90, -340, 0.3],
+  [-160, -30, 0.24], [190, -260, 0.38], [20, -160, 0.42], [-90, -90, 0.36],
+];
+
 const fade = {
   initial: { opacity: 0 },
   animate: { opacity: 1, transition: { duration: 0.5 } },
@@ -116,7 +123,7 @@ export default function OnboardingPage() {
   // the gathering plays on its own
   useEffect(() => {
     if (!ready || step !== "gather") return;
-    const t = setTimeout(() => setStep("name"), 3400);
+    const t = setTimeout(() => setStep("name"), 2900);
     return () => clearTimeout(t);
   }, [ready, step]);
 
@@ -151,7 +158,7 @@ export default function OnboardingPage() {
     setTimeout(() => {
       setStep("sky");
       setFlying(false);
-    }, 1500);
+    }, 1350);
   };
 
   const begin = async () => {
@@ -199,80 +206,92 @@ export default function OnboardingPage() {
       />
 
       <AnimatePresence mode="wait">
-        {step === "gather" && (
-          <motion.div key="gather" className="onb-layer" {...fade} exit={{ opacity: 0, transition: { duration: 0.6 } }}>
-            <motion.img
-              src={`${ART}dust.webp`}
-              alt=""
-              className="onb-art"
-              style={{ width: "92%", left: "4%", bottom: 300 }}
-              initial={{ opacity: 0, scale: 1.25 }}
-              animate={{ opacity: [0, 0.9, 0.5], scale: 1 }}
-              transition={{ duration: 2.6, ease: "easeOut" }}
-            />
-            <motion.img
-              src={`${ART}glow-cloud.webp`}
-              alt=""
-              className="onb-art onb-screen"
-              style={{ width: "84%", left: "8%", bottom: 190 }}
-              initial={{ opacity: 0, scale: 0.6 }}
-              animate={{ opacity: [0, 0.95, 0.35], scale: 1 }}
-              transition={{ duration: 2.8, delay: 0.5, ease: "easeOut" }}
-            />
-            {/* the ground arrives with her: she is never left floating */}
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1, delay: 1.5 }}>
+        {/* gather → name: one meadow. Sísí appears once and stays; only her words change */}
+        {(step === "gather" || step === "name") && (
+          <motion.div key="meadow" className="onb-layer" {...fade} exit={{ opacity: 0, transition: { duration: 0.2 } }}>
+            {/* stardust drifts in from the sky and gathers at one point */}
+            <div className="onb-gather" aria-hidden>
+              {DUST.map(([x, y, d], k) => (
+                <motion.span
+                  key={k}
+                  className="onb-dust"
+                  initial={{ x, y, opacity: 0, scale: 1 }}
+                  animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], scale: [1, 1, 0.6, 0.3] }}
+                  transition={{ duration: 1.5, delay: 0.2 + d, ease: [0.5, 0, 0.3, 1], times: [0, 0.2, 0.85, 1] }}
+                />
+              ))}
+              {/* where they meet, a soft light opens… */}
+              <motion.span
+                className="onb-glow"
+                initial={{ opacity: 0, scale: 0.2 }}
+                animate={{ opacity: [0, 0.9, 0], scale: [0.2, 1.1, 1.5] }}
+                transition={{ duration: 1.3, delay: 1.35, ease: "easeOut", times: [0, 0.35, 1] }}
+              />
+            </div>
+            {/* …the ground under her, then Sísí herself */}
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1.7 }}>
               <Ground />
             </motion.div>
             <motion.img
               src={`${ART}fox.webp`}
               alt="Sísí"
               className="onb-art onb-fox"
-              style={{ width: 170, left: "calc(50% - 85px)", bottom: 205 }}
-              initial={{ opacity: 0, filter: "brightness(2.2) blur(6px)" }}
-              animate={{ opacity: 1, filter: "brightness(1) blur(0px)" }}
-              transition={{ duration: 1.2, delay: 1.7 }}
+              style={{ width: 170, left: "calc(50% - 85px)", bottom: 205, transformOrigin: "50% 100%" }}
+              initial={{ opacity: 0, scale: 0.86, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ opacity: { duration: 0.5, delay: 1.6 }, default: { type: "spring", stiffness: 260, damping: 18, delay: 1.6 } }}
             />
-          </motion.div>
-        )}
-
-        {step === "name" && (
-          <motion.div key="name" className="onb-layer" {...fade}>
-            <div className="ds-note onb-bubble t-dialogue">
-              Hello, I’m Sísí.
-              <br />
-              What should I call you?
-            </div>
-            <Ground />
-            <img src={`${ART}fox.webp`} alt="Sísí" className="onb-art onb-fox" style={{ width: 170, left: "calc(50% - 85px)", bottom: 205 }} />
-            <form
-              className="onb-name"
-              onSubmit={(e) => {
-                e.preventDefault();
-                keepName();
-              }}
-            >
-              <input
-                className="ds-field ds-on-dark"
-                value={name}
-                onChange={(e) => setName(e.target.value.slice(0, 40))}
-                placeholder="Your name"
-                aria-label="Your name"
-                autoComplete="given-name"
-                enterKeyHint="send"
-              />
-              <button type="submit" className="ds-icon-btn onb-send" aria-label="Continue" disabled={!name.trim()}>
-                <IconSend size={20} />
-              </button>
-            </form>
+            <AnimatePresence>
+              {step === "name" && (
+                <motion.div
+                  key="hello"
+                  className="ds-note onb-bubble t-dialogue"
+                  style={{ transformOrigin: "50% 100%" }}
+                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+                >
+                  Hello, I’m Sísí.
+                  <br />
+                  What should I call you?
+                </motion.div>
+              )}
+              {step === "name" && (
+                <motion.form
+                  key="name-form"
+                  className="onb-name"
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] } }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    keepName();
+                  }}
+                >
+                  <input
+                    className="ds-field ds-on-dark"
+                    value={name}
+                    onChange={(e) => setName(e.target.value.slice(0, 40))}
+                    placeholder="Your name"
+                    aria-label="Your name"
+                    autoComplete="given-name"
+                    enterKeyHint="send"
+                  />
+                  <button type="submit" className="ds-icon-btn onb-send" aria-label="Continue" disabled={!name.trim()}>
+                    <IconSend size={20} />
+                  </button>
+                </motion.form>
+              )}
+            </AnimatePresence>
           </motion.div>
         )}
 
         {step === "wish" && (
-          <motion.div key="wish" className="onb-layer" {...fade}>
+          <motion.div key="wish" className="onb-layer">
+            {/* the paper rises from below (solid all the way — never a see-through ghost) */}
             <motion.div
               className="onb-sheet-wrap"
-              initial={{ y: 60, opacity: 0 }}
-              animate={{ y: 0, opacity: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
+              initial={{ y: "100%" }}
+              animate={{ y: 0, transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] } }}
+              exit={{ y: "100%", transition: { duration: 0.35, ease: [0.4, 0, 1, 1] } }}
             >
               {/* Sísí rests her paws on the paper's edge, as in a conversation with her */}
               <SisiChatCharacter expression="listening" />
@@ -334,7 +353,7 @@ export default function OnboardingPage() {
         )}
 
         {step === "send" && (
-          <motion.div key="send" className="onb-layer" {...fade}>
+          <motion.div key="send" className="onb-layer" {...fade} exit={{ opacity: 0, transition: { duration: 0.15 } }}>
             <motion.div className="ds-note onb-bubble" animate={{ opacity: flying ? 0 : 1 }}>
               <p className="t-dialogue" style={{ margin: "0 0 8px" }}>
                 Let’s send your wish up to the sky.
@@ -349,15 +368,15 @@ export default function OnboardingPage() {
               animate={{ y: flying ? "75%" : 0, opacity: flying ? 0 : 1 }}
               transition={{ duration: 1.4, ease: [0.45, 0, 0.55, 1] }}
             >
-              <Ground />
-              <img src={`${ART}sisi-holding.webp`} alt="Sísí holding your Star" className="onb-art onb-fox" style={{ width: 220, left: "calc(50% - 110px)", bottom: 190 }} />
+              <Ground width={210} bottom={158} />
+              <img src={`${ART}sisi-holding.webp`} alt="Sísí holding your Star" className="onb-art onb-fox" style={{ width: 190, left: "calc(50% - 95px)", bottom: 190 }} />
             </motion.div>
             {/* the Star is its own layer: it leaves her paws and flies up */}
             <motion.img
               src={`${ART}sisi-star.webp`}
               alt=""
               className="onb-art onb-star"
-              style={{ width: 36, left: "calc(50% - 55px)", bottom: 312 }}
+              style={{ width: 32, left: "calc(50% - 47px)", bottom: 295 }}
               animate={
                 flying
                   ? { y: [0, -40, -420], x: [0, 6, 60], scale: [1, 1.25, 0.7], opacity: [1, 1, 0] }
@@ -377,15 +396,15 @@ export default function OnboardingPage() {
         )}
 
         {step === "sky" && (
-          <motion.div key="sky" className="onb-layer" {...fade}>
+          <motion.div key="sky" className="onb-layer" initial={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.3 } }}>
             <motion.img
               src={`${ART}star.webp`}
               alt="Your Star"
               className="onb-art"
               style={{ width: 170, left: "calc(50% - 85px)", top: "20%" }}
-              initial={{ opacity: 0, scale: 0.3, y: 160 }}
+              initial={{ opacity: 0.9, scale: 0.22, y: 260 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
             />
             <motion.div
               className="onb-skyline"
@@ -470,6 +489,34 @@ export default function OnboardingPage() {
         .onb-screen {
           mix-blend-mode: screen;
         }
+        /* the gathering point: just above Sísí's head */
+        .onb-gather {
+          position: absolute;
+          left: 50%;
+          bottom: 330px;
+          width: 0;
+          height: 0;
+          pointer-events: none;
+        }
+        .onb-dust {
+          position: absolute;
+          left: -3px;
+          top: -3px;
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background: #fff4d6;
+          box-shadow: 0 0 8px 2px rgba(255, 222, 150, 0.75);
+        }
+        .onb-glow {
+          position: absolute;
+          left: -120px;
+          top: -60px;
+          width: 240px;
+          height: 240px;
+          border-radius: 50%;
+          background: radial-gradient(circle, rgba(255, 244, 214, 0.75) 0%, rgba(255, 228, 170, 0.25) 35%, rgba(255, 228, 170, 0) 70%);
+        }
         .onb-fox {
           filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
         }
@@ -479,10 +526,7 @@ export default function OnboardingPage() {
         .onb-ground {
           position: absolute;
           left: 50%;
-          bottom: 150px;
-          width: 144%;
           max-width: none;
-          transform: translateX(-50%);
           pointer-events: none;
         }
         .onb-bubble {
@@ -645,9 +689,17 @@ export default function OnboardingPage() {
   );
 }
 
-/** the grass Sísí stands on (her paws on its top edge) */
-function Ground() {
-  return <img src={`${ART}grass.webp`} alt="" className="onb-ground" draggable={false} />;
+/** the little patch of grass Sísí stands on — just under her paws, never a full strip */
+function Ground({ width = 200, bottom = 190 }: { width?: number; bottom?: number }) {
+  return (
+    <img
+      src={`${ART}grass.webp`}
+      alt=""
+      className="onb-ground"
+      style={{ width, bottom, marginLeft: -width / 2 }}
+      draggable={false}
+    />
+  );
 }
 
 function Way({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
