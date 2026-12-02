@@ -254,11 +254,12 @@ export default function OnboardingPage() {
               transition={{ duration: 0.55, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
             />
             </div>
-            {/* her greeting up top; the name field where you write, just above the keyboard */}
+            {/* her greeting just above her head (she is the one asking); the name field
+                where you write, just above the keyboard */}
             {step === "name" && (
               <>
                 <motion.div
-                  className="ds-note onb-bubble t-dialogue"
+                  className="ds-note onb-bubble onb-greet t-dialogue"
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
                 >
@@ -482,7 +483,8 @@ export default function OnboardingPage() {
           position: absolute;
           inset: 0;
           background: #06101f url(${ART}sky.webp) no-repeat;
-          background-size: max(164%, 82dvh) auto;
+          /* sized by the large viewport, so the keyboard never shifts the sky */
+          background-size: max(164%, 82lvh) auto;
           background-position: 50% 100%;
         }
         .onb-layer {
@@ -585,7 +587,25 @@ export default function OnboardingPage() {
           color: var(--sisi-ink);
         }
         .onb-send:disabled {
-          opacity: 0.45;
+          opacity: 0.6;
+        }
+        /* clearer: where to write, and what's next */
+        .onb-name .ds-field.ds-on-dark {
+          border-image-source: url("/assets/ui/sketch-box-bold-paper.svg");
+          background: rgba(245, 239, 221, 0.08);
+        }
+        .onb-name .ds-field.ds-on-dark::placeholder {
+          color: rgba(245, 239, 221, 0.72);
+        }
+        /* her words sit just above her head (Sísí's top ≈ 441px up); with the keyboard
+           up they rise with her (head ≈ keyboard + 235px) */
+        .onb-bubble.onb-greet {
+          top: auto;
+          bottom: 452px;
+          transition: bottom 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        html.kb-open .onb-bubble.onb-greet {
+          bottom: calc(var(--ds-kb, 0px) + 248px);
         }
         .onb {
           --onb-sheet-top: calc(var(--safe-top, 0px) + 262px);
@@ -700,8 +720,8 @@ export default function OnboardingPage() {
         }
         @media (max-height: 700px) {
           /* a short screen with the keyboard up: her words move to the top, she stands a little smaller */
-          html.kb-open .onb-bubble {
-            top: calc(var(--safe-top, 0px) + 20px);
+          html.kb-open .onb-bubble.onb-greet {
+            bottom: calc(var(--ds-kb, 0px) + 226px);
           }
           html.kb-open .onb-stand {
             transform: translateY(calc(143px - var(--ds-kb, 0px))) scale(0.6);
