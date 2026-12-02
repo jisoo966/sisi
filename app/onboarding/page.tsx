@@ -265,21 +265,22 @@ export default function OnboardingPage() {
 
         {step === "wish" && (
           <motion.div key="wish" className="onb-layer" {...fade}>
-            <img src={`${ART}fox-smile.webp`} alt="Sísí" className="onb-art onb-fox" style={{ width: 150, left: "calc(50% - 75px)", top: "calc(var(--safe-top, 0px) + 84px)" }} />
+            {/* Sísí peeks over the paper: her paws rest on its top edge, as on "ways" */}
+            <img src={`${ART}fox-smile.webp`} alt="Sísí" className="onb-art onb-fox onb-perch" />
             <motion.div
               className="ds-paper onb-sheet"
               initial={{ y: 60, opacity: 0 }}
               animate={{ y: 0, opacity: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
             >
-              <p className="t-meta onb-center" style={{ color: "var(--ink-60)", marginBottom: 6 }}>
+              <p className="t-meta onb-left" style={{ color: "var(--ink-60)", marginBottom: 6 }}>
                 Nice to meet you, {name.trim()}.
               </p>
-              <p id="wish-q" className="t-card-title onb-center" style={{ marginBottom: 18 }}>
+              <p id="wish-q" className="t-card-title onb-left" style={{ marginBottom: 18 }}>
                 What would you love
                 <br />
                 to come into your life?
               </p>
-              <div className="ds-chip-row" style={{ justifyContent: "center", marginBottom: 20 }}>
+              <div className="ds-chip-row" style={{ justifyContent: "flex-start", marginBottom: 20 }}>
                 {STARTERS.map((s) => (
                   <button
                     key={s.label}
@@ -470,11 +471,11 @@ export default function OnboardingPage() {
           right: 44px;
           top: calc(var(--safe-top, 0px) + 110px);
           padding: 16px 20px;
-          text-align: center;
+          text-align: left;
           color: var(--sisi-ink);
         }
-        .onb-center {
-          text-align: center;
+        .onb-left {
+          text-align: left;
           margin: 0;
         }
         .onb-name {
@@ -500,11 +501,20 @@ export default function OnboardingPage() {
         .onb-send:disabled {
           opacity: 0.45;
         }
+        .onb {
+          --onb-sheet-top: calc(var(--safe-top, 0px) + 262px);
+        }
+        /* 116px wide (≈154 tall, painted to ≈150): 20px of her tucks behind the paper */
+        .onb-perch {
+          width: 116px;
+          left: calc(50% - 58px);
+          top: calc(var(--onb-sheet-top) - 130px);
+        }
         .onb-sheet {
           position: absolute;
           left: 0;
           right: 0;
-          top: calc(var(--safe-top, 0px) + 262px);
+          top: var(--onb-sheet-top);
           bottom: var(--ds-kb, 0px);
           overflow-y: auto;
           border-radius: 26px 24px 0 0;
@@ -589,8 +599,8 @@ export default function OnboardingPage() {
           .onb-ways-wrap {
             top: calc(var(--safe-top, 0px) + 196px);
           }
-          .onb-sheet {
-            top: calc(var(--safe-top, 0px) + 200px);
+          .onb {
+            --onb-sheet-top: calc(var(--safe-top, 0px) + 200px);
           }
         }
       `}</style>
