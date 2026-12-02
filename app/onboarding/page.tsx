@@ -713,7 +713,7 @@ export default function OnboardingPage() {
 }
 
 /** the little patch of grass Sísí stands on — just under her paws, never a full strip */
-function Ground({ width = 200, bottom = 197 }: { width?: number; bottom?: number }) {
+function Ground({ width = 240, bottom = 191 }: { width?: number; bottom?: number }) {
   return (
     <img
       src={`${ART}grass.webp`}
