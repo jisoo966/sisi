@@ -65,6 +65,8 @@ export default function OnboardingPage() {
   const [name, setName] = useState("");
   const [wish, setWish] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
+  /** the wish field is shown (a starter was picked, or "Write my own") */
+  const [writing, setWriting] = useState(false);
   /** "Send it up" pressed: the Star is flying, the ground falls away */
   const [flying, setFlying] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -134,6 +136,7 @@ export default function OnboardingPage() {
   const pick = (s: (typeof STARTERS)[number]) => {
     setPicked(s.label);
     setWish(s.wish);
+    setWriting(true);
   };
 
   const makeStar = () => {
@@ -274,15 +277,12 @@ export default function OnboardingPage() {
               {/* Sísí rests her paws on the paper's edge, as in a conversation with her */}
               <SisiChatCharacter expression="listening" />
               <div className="ds-paper onb-sheet">
-              <p className="t-meta onb-left" style={{ color: "var(--ink-60)", marginBottom: 6 }}>
-                Nice to meet you, {name.trim()}.
-              </p>
-              <p id="wish-q" className="t-card-title onb-left" style={{ marginBottom: 18 }}>
-                What would you love
+              <p id="wish-q" className="t-card-title onb-left" style={{ marginBottom: 20 }}>
+                What would you like
                 <br />
-                to come into your life?
+                to welcome?
               </p>
-              <div className="ds-chip-row" style={{ justifyContent: "flex-start" }}>
+              <div className="onb-starters" role="group" aria-labelledby="wish-q">
                 {STARTERS.map((s) => (
                   <button
                     key={s.label}
@@ -295,28 +295,38 @@ export default function OnboardingPage() {
                   </button>
                 ))}
               </div>
-              <p className="ds-helper" style={{ margin: "10px 0 20px" }}>
-                Pick a starting point, or write your own.
-              </p>
-              <label className="ds-label" htmlFor="wish-words">
-                Your wish, in your words
-              </label>
-              <textarea
-                id="wish-words"
-                className="ds-field t-body onb-wish"
-                value={wish}
-                onChange={(e) => setWish(e.target.value.slice(0, 160))}
-                placeholder="My days feel calm and light."
-                rows={3}
-              />
-              <p className="ds-helper" style={{ margin: "8px 0 0" }}>
-                Write it as if it’s already true.
-              </p>
-              <div style={{ marginTop: 26 }}>
-                <PrimaryButton block disabled={!wish.trim()} onClick={makeStar}>
-                  Make this my Star
-                </PrimaryButton>
-              </div>
+              {/* first a choice; the words (and the button) once one is picked, or "Write my own" */}
+              {!writing ? (
+                <button
+                  type="button"
+                  className="ds-text-action onb-own"
+                  onClick={() => {
+                    setWriting(true);
+                    setTimeout(() => document.getElementById("wish-words")?.focus(), 50);
+                  }}
+                >
+                  <IconPencil size={18} /> Write my own
+                </button>
+              ) : (
+                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3 } }}>
+                  <label className="ds-label onb-wish-label" htmlFor="wish-words">
+                    Your wish
+                  </label>
+                  <textarea
+                    id="wish-words"
+                    className="ds-field t-body onb-wish"
+                    value={wish}
+                    onChange={(e) => setWish(e.target.value.slice(0, 160))}
+                    placeholder="Write what you hope for…"
+                    rows={2}
+                  />
+                  <div style={{ marginTop: 20 }}>
+                    <PrimaryButton block disabled={!wish.trim()} onClick={makeStar}>
+                      Make it my Star
+                    </PrimaryButton>
+                  </div>
+                </motion.div>
+              )}
               </div>
             </motion.div>
           </motion.div>
@@ -529,8 +539,27 @@ export default function OnboardingPage() {
           background: var(--ink-08);
           border-image-source: url(/assets/ui/sketch-pill-bold-ink.svg);
         }
+        .onb-starters {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+        .onb-starters .ds-reply-chip {
+          width: 100%;
+          justify-content: center;
+        }
+        .onb-own {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin: 28px auto 0;
+        }
+        .onb-wish-label {
+          display: block;
+          margin-top: 24px;
+        }
         .onb-wish {
-          min-height: 92px;
+          min-height: 72px;
           resize: none;
         }
         .onb-foot {
