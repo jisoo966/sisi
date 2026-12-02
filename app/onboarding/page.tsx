@@ -235,10 +235,11 @@ export default function OnboardingPage() {
               <Ground />
             </motion.div>
             <motion.img
+              // her tail sits to the left: the picture is nudged 12px so her face is centred
               src={`${ART}sisi-sit.webp`}
               alt="Sísí"
               className="onb-art onb-fox"
-              style={{ width: 170, left: "calc(50% - 85px)", bottom: 220, transformOrigin: "50% 100%" }}
+              style={{ width: 170, left: "calc(50% - 97px)", bottom: 220, transformOrigin: "50% 100%" }}
               initial={{ opacity: 0, scale: 0.86, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ opacity: { duration: 0.5, delay: 1.6 }, default: { type: "spring", stiffness: 260, damping: 18, delay: 1.6 } }}
@@ -371,7 +372,7 @@ export default function OnboardingPage() {
               animate={{ y: flying ? "75%" : 0, opacity: flying ? 0 : 1 }}
               transition={{ duration: 1.4, ease: [0.45, 0, 0.55, 1] }}
             >
-              <Ground width={210} bottom={165} />
+              <Ground width={210} bottom={165} shift={0} />
               <img src={`${ART}sisi-holding.webp`} alt="Sísí holding your Star" className="onb-art onb-fox" style={{ width: 190, left: "calc(50% - 95px)", bottom: 190 }} />
             </motion.div>
             {/* the Star is its own layer: it leaves her paws and flies up */}
@@ -713,13 +714,13 @@ export default function OnboardingPage() {
 }
 
 /** the little patch of grass Sísí stands on — just under her paws, never a full strip */
-function Ground({ width = 240, bottom = 191 }: { width?: number; bottom?: number }) {
+function Ground({ width = 240, bottom = 191, shift = -12 }: { width?: number; bottom?: number; shift?: number }) {
   return (
     <img
       src={`${ART}grass.webp`}
       alt=""
       className="onb-ground"
-      style={{ width, bottom, marginLeft: -width / 2 }}
+      style={{ width, bottom, marginLeft: -width / 2 + shift }}
       draggable={false}
     />
   );
