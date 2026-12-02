@@ -625,6 +625,17 @@ export default function OnboardingPage() {
           padding: 30px 24px calc(32px + var(--safe-bottom, 0px));
           color: var(--sisi-ink);
         }
+        /* keyboard up: the paper sits on the keyboard and hugs what's on it (Sísí still on
+           its edge), so the words you're writing and the button stay in view */
+        html.kb-open .onb-sheet-wrap {
+          top: auto;
+        }
+        html.kb-open .onb-sheet {
+          position: relative;
+          inset: auto;
+          max-height: calc(100dvh - var(--ds-kb, 0px) - var(--safe-top, 0px) - 112px);
+          padding-bottom: 16px;
+        }
         .ds-reply-chip.is-picked {
           background: var(--ink-08);
           border-image-source: url(/assets/ui/sketch-pill-bold-ink.svg);
@@ -719,6 +730,14 @@ export default function OnboardingPage() {
           flex: none;
         }
         @media (max-height: 700px) {
+          /* a short screen with the keyboard up: only what you're writing and the button */
+          html.kb-open .onb-sheet #wish-q,
+          html.kb-open .onb-sheet .onb-starters {
+            display: none;
+          }
+          html.kb-open .onb-sheet .onb-wish-label {
+            margin-top: 0;
+          }
           /* a short screen with the keyboard up: her words move to the top, she stands a little smaller */
           html.kb-open .onb-bubble.onb-greet {
             bottom: calc(var(--ds-kb, 0px) + 226px);
