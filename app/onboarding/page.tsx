@@ -7,6 +7,7 @@ import { IconMoon, IconPath, IconPencil, IconSend, PrimaryButton, StatusChip, Te
 import { LOCAL_ONLY } from "@/lib/dataMode";
 import { createClient } from "@/lib/supabase/client";
 import { createStar, saveStar } from "@/lib/myStars";
+import { SisiChatCharacter } from "@/components/sisi/journey-v2/SisiChatCharacter";
 import { coverWithClouds } from "@/lib/cloudVeil";
 import { usePageBg } from "@/lib/usePageBg";
 
@@ -265,13 +266,14 @@ export default function OnboardingPage() {
 
         {step === "wish" && (
           <motion.div key="wish" className="onb-layer" {...fade}>
-            {/* Sísí peeks over the paper: her paws rest on its top edge, as on "ways" */}
-            <img src={`${ART}fox-smile.webp`} alt="Sísí" className="onb-art onb-fox onb-perch" />
             <motion.div
-              className="ds-paper onb-sheet"
+              className="onb-sheet-wrap"
               initial={{ y: 60, opacity: 0 }}
               animate={{ y: 0, opacity: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }}
             >
+              {/* Sísí rests her paws on the paper's edge, as in a conversation with her */}
+              <SisiChatCharacter expression="listening" />
+              <div className="ds-paper onb-sheet">
               <p className="t-meta onb-left" style={{ color: "var(--ink-60)", marginBottom: 6 }}>
                 Nice to meet you, {name.trim()}.
               </p>
@@ -311,6 +313,7 @@ export default function OnboardingPage() {
                 <PrimaryButton block disabled={!wish.trim()} onClick={makeStar}>
                   Make this my Star
                 </PrimaryButton>
+              </div>
               </div>
             </motion.div>
           </motion.div>
@@ -504,18 +507,16 @@ export default function OnboardingPage() {
         .onb {
           --onb-sheet-top: calc(var(--safe-top, 0px) + 262px);
         }
-        /* 116px wide (≈154 tall, painted to ≈150): 20px of her tucks behind the paper */
-        .onb-perch {
-          width: 116px;
-          left: calc(50% - 58px);
-          top: calc(var(--onb-sheet-top) - 130px);
-        }
-        .onb-sheet {
+        .onb-sheet-wrap {
           position: absolute;
           left: 0;
           right: 0;
           top: var(--onb-sheet-top);
           bottom: var(--ds-kb, 0px);
+        }
+        .onb-sheet {
+          position: absolute;
+          inset: 0;
           overflow-y: auto;
           border-radius: 26px 24px 0 0;
           padding: 30px 24px calc(32px + var(--safe-bottom, 0px));
