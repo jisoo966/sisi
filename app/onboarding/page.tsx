@@ -72,8 +72,6 @@ export default function OnboardingPage() {
   const [name, setName] = useState("");
   const [wish, setWish] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
-  /** the wish field is shown (a starter was picked, or "Write my own") */
-  const [writing, setWriting] = useState(false);
   /** "Send it up" pressed: the Star is flying, the ground falls away */
   const [flying, setFlying] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -113,7 +111,7 @@ export default function OnboardingPage() {
       const at = process.env.NODE_ENV !== "production" ? new URLSearchParams(location.search).get("at") : null;
       if (at && at in SKY_Y) {
         setName((v) => v || "Jisoo");
-        setWish("My days feel calm and light.");
+        if (at === "send") setWish("My days feel calm and light.");
         setStep(at as Step);
       }
       setReady(true);
@@ -143,7 +141,6 @@ export default function OnboardingPage() {
   const pick = (s: (typeof STARTERS)[number]) => {
     setPicked(s.label);
     setWish(s.wish);
-    setWriting(true);
   };
 
   const makeStar = () => {
@@ -324,39 +321,26 @@ export default function OnboardingPage() {
                   </button>
                 ))}
               </div>
-              {/* first a choice; the words (and the button) once one is picked, or "Write my own" —
-                  a fifth choice of the same kind, only quieter, across the whole row */}
-              {!writing ? (
-                <button
-                  type="button"
-                  className="ds-reply-chip onb-own"
-                  onClick={() => {
-                    setWriting(true);
-                    setTimeout(() => document.getElementById("wish-words")?.focus(), 50);
-                  }}
-                >
-                  <IconPencil size={16} /> Write my own
-                </button>
-              ) : (
-                <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3 } }}>
-                  <label className="ds-label onb-wish-label" htmlFor="wish-words">
-                    Your wish
-                  </label>
-                  <textarea
-                    id="wish-words"
-                    className="ds-field t-body onb-wish"
-                    value={wish}
-                    onChange={(e) => setWish(e.target.value.slice(0, 160))}
-                    placeholder="Write what you hope for…"
-                    rows={2}
-                  />
-                  <div style={{ marginTop: 20 }}>
-                    <PrimaryButton block disabled={!wish.trim()} onClick={makeStar}>
-                      Make it my Star
-                    </PrimaryButton>
-                  </div>
-                </motion.div>
-              )}
+              {/* the words, always here: a choice fills them in (and you can change them),
+                  or you simply write your own — no extra step */}
+              <textarea
+                id="wish-words"
+                aria-label="Your wish"
+                className="ds-field t-body onb-wish"
+                value={wish}
+                onChange={(e) => {
+                  const v = e.target.value.slice(0, 160);
+                  setWish(v);
+                  setPicked(STARTERS.find((s) => s.wish === v)?.label ?? null);
+                }}
+                placeholder="Or write your own…"
+                rows={2}
+              />
+              <div className="onb-make">
+                <PrimaryButton block disabled={!wish.trim()} onClick={makeStar}>
+                  Make it my Star
+                </PrimaryButton>
+              </div>
               </div>
             </motion.div>
           </motion.div>
@@ -607,34 +591,26 @@ export default function OnboardingPage() {
         html.kb-open .onb-bubble.onb-greet {
           bottom: calc(var(--ds-kb, 0px) + 248px);
         }
-        .onb {
-          --onb-sheet-top: calc(var(--safe-top, 0px) + 262px);
-        }
+        /* the paper sits at the bottom and hugs what's on it — the night sky (and
+           Sísí on its edge) above, never an empty stretch of paper */
         .onb-sheet-wrap {
           position: absolute;
           left: 0;
           right: 0;
-          top: var(--onb-sheet-top);
-          bottom: var(--ds-kb, 0px);
+          bottom: 0;
         }
         .onb-sheet {
-          position: absolute;
-          inset: 0;
+          position: relative;
           overflow-y: auto;
+          max-height: calc(100dvh - var(--safe-top, 0px) - 112px);
           border-radius: 26px 24px 0 0;
-          padding: 30px 24px calc(32px + var(--safe-bottom, 0px));
+          padding: 30px 24px calc(28px + var(--safe-bottom, 0px));
           color: var(--sisi-ink);
         }
         /* keyboard up: the paper sits on the keyboard and hugs what's on it (Sísí still on
            its edge), so the words you're writing and the button stay in view */
-        html.kb-open .onb-sheet-wrap {
-          top: auto;
-          bottom: 0; /* the paper runs on under the keyboard (no sky at its corners) */
-        }
         html.kb-open .onb-sheet {
-          position: relative;
-          inset: auto;
-          max-height: calc(100dvh - var(--safe-top, 0px) - 112px);
+          /* the paper runs on under the keyboard (no sky at its corners) */
           padding-bottom: calc(var(--ds-kb, 0px) + 16px);
         }
         .ds-reply-chip.is-picked {
@@ -650,23 +626,15 @@ export default function OnboardingPage() {
           width: 100%;
           justify-content: center;
         }
-        .onb-own {
-          display: flex;
-          width: 100%;
-          align-items: center;
-          justify-content: center;
-          gap: 8px;
-          margin-top: 10px;
-          color: var(--ink-60);
-          opacity: 0.85;
-        }
-        .onb-wish-label {
-          display: block;
-          margin-top: 24px;
-        }
         .onb-wish {
+          display: block;
+          width: 100%;
           min-height: 72px;
+          margin-top: 16px;
           resize: none;
+        }
+        .onb-make {
+          margin-top: 20px;
         }
         .onb-foot {
           position: absolute;
@@ -736,7 +704,7 @@ export default function OnboardingPage() {
           html.kb-open .onb-sheet .onb-starters {
             display: none;
           }
-          html.kb-open .onb-sheet .onb-wish-label {
+          html.kb-open .onb-sheet .onb-wish {
             margin-top: 0;
           }
           /* a short screen with the keyboard up: her words move to the top, she stands a little smaller */
@@ -748,9 +716,6 @@ export default function OnboardingPage() {
           }
           .onb-ways-wrap {
             top: calc(var(--safe-top, 0px) + 300px);
-          }
-          .onb {
-            --onb-sheet-top: calc(var(--safe-top, 0px) + 200px);
           }
         }
       `}</style>
