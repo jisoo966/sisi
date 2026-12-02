@@ -295,17 +295,18 @@ export default function OnboardingPage() {
                   </button>
                 ))}
               </div>
-              {/* first a choice; the words (and the button) once one is picked, or "Write my own" */}
+              {/* first a choice; the words (and the button) once one is picked, or "Write my own" —
+                  a fifth choice of the same kind, only quieter, across the whole row */}
               {!writing ? (
                 <button
                   type="button"
-                  className="ds-text-action onb-own"
+                  className="ds-reply-chip onb-own"
                   onClick={() => {
                     setWriting(true);
                     setTimeout(() => document.getElementById("wish-words")?.focus(), 50);
                   }}
                 >
-                  <IconPencil size={18} /> Write my own
+                  <IconPencil size={16} /> Write my own
                 </button>
               ) : (
                 <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { duration: 0.3 } }}>
@@ -416,7 +417,10 @@ export default function OnboardingPage() {
               Here’s how we’ll spend our days.
             </div>
             <div className="onb-ways-wrap">
-              <img src={`${ART}fox-smile.webp`} alt="Sísí" className="onb-ways-fox" />
+              {/* Sísí rests her paws on the paper's edge, as in a conversation with her */}
+              <div className="onb-ways-perch">
+                <SisiChatCharacter expression="listening" />
+              </div>
               <motion.div
                 className="ds-paper onb-ways"
                 initial={{ y: 30, opacity: 0 }}
@@ -550,9 +554,13 @@ export default function OnboardingPage() {
         }
         .onb-own {
           display: flex;
+          width: 100%;
           align-items: center;
+          justify-content: center;
           gap: 8px;
-          margin: 28px auto 0;
+          margin-top: 10px;
+          color: var(--ink-60);
+          opacity: 0.85;
         }
         .onb-wish-label {
           display: block;
@@ -595,16 +603,12 @@ export default function OnboardingPage() {
           position: absolute;
           left: 24px;
           right: 24px;
-          top: calc(var(--safe-top, 0px) + 236px);
+          top: calc(var(--safe-top, 0px) + 360px);
         }
-        /* Sísí sits on the paper: her paws rest on its top edge */
-        .onb-ways-fox {
-          display: block;
-          width: 116px;
-          margin: 0 auto -20px;
+        .onb-ways-perch {
           position: relative;
-          z-index: 0;
-          filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+          height: 0;
+          z-index: 3;
         }
         .onb-ways {
           position: relative;
@@ -630,7 +634,7 @@ export default function OnboardingPage() {
         }
         @media (max-height: 700px) {
           .onb-ways-wrap {
-            top: calc(var(--safe-top, 0px) + 196px);
+            top: calc(var(--safe-top, 0px) + 300px);
           }
           .onb {
             --onb-sheet-top: calc(var(--safe-top, 0px) + 200px);

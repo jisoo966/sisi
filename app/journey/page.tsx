@@ -506,12 +506,14 @@ export default function JourneyPage() {
   // Journey → Stars camera move (see lib/useStarAscent.ts). `busy` locks
   // input from the tap until the arrival (or the return) has settled.
   const { busy, env, starRevealed, landing, descendToGate } = useStarAscent(isStarView);
-  // the Map unfolds once the clouds have gone and she is walking on the meadow
+  // the Map unfolds once the clouds have gone and she is walking on the meadow —
+  // but if you arrived walking with your first wish, only after that walk
+  // (see the "kept" line below)
   useEffect(() => {
-    if (mapWelcome || !isWalking || busy || !mapWelcomePending()) return;
+    if (mapWelcome || !isWalking || busy || carried || !mapWelcomePending()) return;
     const t = setTimeout(() => setMapWelcome(true), 2600);
     return () => clearTimeout(t);
-  }, [mapWelcome, isWalking, busy]);
+  }, [mapWelcome, isWalking, busy, carried]);
   const gift = usePendingGift(first === null && !mapWelcomePending());
   useEffect(() => {
     if (!gift || giftOpen || mapWelcome || !isWalking || busy) return;
@@ -1017,6 +1019,13 @@ export default function JourneyPage() {
     if (walkLine !== "kept") return;
     const t = setTimeout(() => {
       setWalkLine(null);
+      // the first day: after the first walk, the Map — it says what Starlight is
+      // (so her own first-Starlight line isn't needed as well)
+      if (mapWelcomePending()) {
+        firstLightPending.current = false;
+        setMapWelcome(true);
+        return;
+      }
       // first her word on the first Starlight, then (once it has rested) may she visit?
       if (firstLightPending.current) {
         firstLightPending.current = false;
@@ -1731,7 +1740,7 @@ export default function JourneyPage() {
         <CompanionCues
           // the first-time words are said whatever the hour
           visible={
-            !mapWelcome && !giftOpen &&
+            !mapWelcome && !giftOpen && !meadowToast && // one message at a time
             ((isWalking && !busy && !panelOpen && !chatOpen && !leavingTo && (env === "day" || first !== null) && !quiet && tour !== 2) ||
             // Customize, the first time: her words about Starlight, above the sheet
             (starlightLine && satchelOpen && isWalking) ||
