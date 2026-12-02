@@ -140,3 +140,11 @@ export function routePosition(world: WorldId, groundDistance: number): number {
 export function saveRoute(): void {
   persist();
 }
+
+/** minutes walked together on every road so far (all places, all days) */
+export function walkedMinutes(): number {
+  const all = readRoute();
+  if (cur) all[cur.world] = cur.saved;
+  const px = Object.values(all).reduce((a, v) => a + (typeof v === "number" && v > 0 ? v : 0), 0);
+  return px / (60 * BASE_GROUND_SPEED);
+}

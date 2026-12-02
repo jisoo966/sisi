@@ -103,6 +103,7 @@ import { careByStar } from "@/lib/starCare";
 import { logActivity } from "@/lib/starActivity";
 import { primeKeyboard } from "@/lib/keyboard";
 import { WalkWithItPaper } from "@/components/sisi/journey-v2/WalkWithItPaper";
+import { RouteCard } from "@/components/sisi/journey-v2/RouteCard";
 import { affirmationFor, asSentence, getToday, markToday, setAffirmation, TODAY_EVENT, type Today } from "@/lib/today";
 
 // LEGACY — Journey v1 (video world + path-following fox + BottomNav).
@@ -1574,6 +1575,8 @@ export default function JourneyPage() {
             onMenuClick={() => setMenuOpen(true)}
             onSatchelClick={() => !busy && setSatchelOpen(true)}
           />
+          {/* where we are going: this place → the next, the way walked, the Starlight gathered */}
+          {!first && <RouteCard world={world} onOpen={() => !busy && setSatchelOpen(true)} />}
           {/* capturing — the main action — within the thumb's reach */}
           {/* only while walking: in the Stars it is out of sight, and must not
               catch a tap meant for the Star's own choices above it */}
