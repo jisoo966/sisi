@@ -46,9 +46,9 @@ const SKY_Y: Record<Step, string> = {
 /** a chip starts the sentence; the words stay theirs to change */
 const STARTERS: { label: string; wish: string }[] = [
   { label: "Calm days", wish: "My days feel calm and light." },
-  { label: "Love", wish: "I am loved, and I love freely." },
+  { label: "Love & connection", wish: "I am loved, and I love freely." },
   { label: "Abundance", wish: "Good things come to me easily." },
-  { label: "Work I love", wish: "I do work I love, and it loves me back." },
+  { label: "Meaningful work", wish: "I do work I love, and it loves me back." },
 ];
 
 const fade = {
@@ -282,7 +282,7 @@ export default function OnboardingPage() {
                 <br />
                 to come into your life?
               </p>
-              <div className="ds-chip-row" style={{ justifyContent: "flex-start", marginBottom: 20 }}>
+              <div className="ds-chip-row" style={{ justifyContent: "flex-start" }}>
                 {STARTERS.map((s) => (
                   <button
                     key={s.label}
@@ -295,6 +295,9 @@ export default function OnboardingPage() {
                   </button>
                 ))}
               </div>
+              <p className="ds-helper" style={{ margin: "10px 0 20px" }}>
+                Pick a starting point, or write your own.
+              </p>
               <label className="ds-label" htmlFor="wish-words">
                 Your wish, in your words
               </label>
