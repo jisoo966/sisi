@@ -235,10 +235,10 @@ export default function OnboardingPage() {
               <Ground />
             </motion.div>
             <motion.img
-              src={`${ART}fox.webp`}
+              src={`${ART}sisi-sit.webp`}
               alt="Sísí"
               className="onb-art onb-fox"
-              style={{ width: 170, left: "calc(50% - 85px)", bottom: 205, transformOrigin: "50% 100%" }}
+              style={{ width: 170, left: "calc(50% - 85px)", bottom: 220, transformOrigin: "50% 100%" }}
               initial={{ opacity: 0, scale: 0.86, y: 6 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ opacity: { duration: 0.5, delay: 1.6 }, default: { type: "spring", stiffness: 260, damping: 18, delay: 1.6 } }}
