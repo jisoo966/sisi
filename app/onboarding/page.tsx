@@ -123,7 +123,7 @@ export default function OnboardingPage() {
   // the gathering plays on its own
   useEffect(() => {
     if (!ready || step !== "gather") return;
-    const t = setTimeout(() => setStep("name"), 2900);
+    const t = setTimeout(() => setStep("name"), 750);
     return () => clearTimeout(t);
   }, [ready, step]);
 
@@ -193,7 +193,16 @@ export default function OnboardingPage() {
     router.replace(`/journey?walk=${star.id}`);
   };
 
-  if (!ready) return <main className="onb" />;
+  // the sky is there at once, even while we check who you are
+  if (!ready)
+    return (
+      <main style={{ position: "relative", height: "100dvh", overflow: "hidden", background: "#06101f" }}>
+        <div
+          aria-hidden
+          style={{ position: "absolute", inset: 0, background: `#06101f url(${ART}sky.webp) no-repeat`, backgroundSize: "max(164%, 82dvh) auto", backgroundPosition: "50% 100%" }}
+        />
+      </main>
+    );
 
   return (
     <main className="onb" onClick={step === "gather" ? () => setStep("name") : step === "sky" ? () => setStep("ways") : undefined}>
@@ -217,21 +226,21 @@ export default function OnboardingPage() {
                   className="onb-dust"
                   initial={{ x, y, opacity: 0, scale: 1 }}
                   animate={{ x: 0, y: 0, opacity: [0, 1, 1, 0], scale: [1, 1, 0.6, 0.3] }}
-                  transition={{ duration: 1.5, delay: 0.2 + d, ease: [0.5, 0, 0.3, 1], times: [0, 0.2, 0.85, 1] }}
+                  transition={{ duration: 0.6, delay: d * 0.35, ease: [0.5, 0, 0.3, 1], times: [0, 0.2, 0.85, 1] }}
                 />
               ))}
               {/* where they meet, a soft light opens… */}
               <motion.span
                 className="onb-glow"
                 initial={{ opacity: 0, scale: 0.2 }}
-                animate={{ opacity: [0, 0.9, 0], scale: [0.2, 1.1, 1.5] }}
-                transition={{ duration: 1.3, delay: 1.35, ease: "easeOut", times: [0, 0.35, 1] }}
+                animate={{ opacity: [0, 0.7, 0], scale: [0.3, 1, 1.25] }}
+                transition={{ duration: 0.8, delay: 0.4, ease: "easeOut", times: [0, 0.4, 1] }}
               />
             </div>
             {/* while you type, she steps up above the field (a little smaller), never behind it */}
             <div className="onb-stand">
             {/* …the ground under her, then Sísí herself */}
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 1.7 }}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: 0.45 }}>
               <Ground />
             </motion.div>
             <motion.img
@@ -240,31 +249,27 @@ export default function OnboardingPage() {
               alt="Sísí"
               className="onb-art onb-fox"
               style={{ width: 170, left: "calc(50% - 97px)", bottom: 220, transformOrigin: "50% 100%" }}
-              initial={{ opacity: 0, scale: 0.86, y: 6 }}
+              initial={{ opacity: 0, scale: 0.97, y: 4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ opacity: { duration: 0.5, delay: 1.6 }, default: { type: "spring", stiffness: 260, damping: 18, delay: 1.6 } }}
+              transition={{ duration: 0.55, delay: 0.45, ease: [0.22, 1, 0.36, 1] }}
             />
             </div>
-            <AnimatePresence>
-              {step === "name" && (
+            {/* her greeting and the name field: one exchange, the field right under her words */}
+            {step === "name" && (
+              <div className="onb-hello">
                 <motion.div
-                  key="hello"
-                  className="ds-note onb-bubble t-dialogue"
-                  style={{ transformOrigin: "50% 100%" }}
-                  initial={{ opacity: 0, y: 8, scale: 0.97 }}
-                  animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+                  className="ds-note t-dialogue onb-hello-note"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
                 >
                   Hello, I’m Sísí.
                   <br />
                   What should I call you?
                 </motion.div>
-              )}
-              {step === "name" && (
                 <motion.form
-                  key="name-form"
                   className="onb-name"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0, transition: { duration: 0.45, delay: 0.25, ease: [0.22, 1, 0.36, 1] } }}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0, transition: { duration: 0.35, delay: 0.12, ease: [0.22, 1, 0.36, 1] } }}
                   onSubmit={(e) => {
                     e.preventDefault();
                     keepName();
@@ -283,8 +288,8 @@ export default function OnboardingPage() {
                     <IconSend size={20} />
                   </button>
                 </motion.form>
-              )}
-            </AnimatePresence>
+              </div>
+            )}
           </motion.div>
         )}
 
@@ -501,9 +506,9 @@ export default function OnboardingPage() {
           transform-origin: 50% calc(100% - 223px);
           transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
         }
-        /* keyboard up: paws just above the name field (field top = keyboard + 60px) */
+        /* keyboard up: she rises just above it (paws 24px over the keyboard) */
         html.kb-open .onb-stand {
-          transform: translateY(calc(143px - var(--ds-kb, 0px))) scale(0.72);
+          transform: translateY(calc(199px - var(--ds-kb, 0px))) scale(0.72);
         }
         /* the gathering point: just above Sísí's head */
         .onb-gather {
@@ -559,15 +564,22 @@ export default function OnboardingPage() {
           text-align: left;
           margin: 0;
         }
-        .onb-name {
+        .onb-hello {
           position: absolute;
-          left: 20px;
-          right: 20px;
-          bottom: calc(max(var(--ds-kb, 0px) + 12px, var(--safe-bottom, 0px) + 44px));
+          left: 28px;
+          right: 28px;
+          top: calc(var(--safe-top, 0px) + 110px);
+          transition: top 260ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .onb-hello-note {
+          padding: 16px 20px;
+          color: var(--sisi-ink);
+        }
+        .onb-name {
+          margin-top: 12px;
           display: flex;
           gap: 8px;
           align-items: center;
-          transition: bottom 200ms ease;
         }
         .onb-name .ds-field {
           flex: 1;
@@ -695,11 +707,11 @@ export default function OnboardingPage() {
         }
         @media (max-height: 700px) {
           /* a short screen with the keyboard up: her words move to the top, she stands a little smaller */
-          html.kb-open .onb-bubble {
+          html.kb-open .onb-hello {
             top: calc(var(--safe-top, 0px) + 20px);
           }
           html.kb-open .onb-stand {
-            transform: translateY(calc(143px - var(--ds-kb, 0px))) scale(0.6);
+            transform: translateY(calc(199px - var(--ds-kb, 0px))) scale(0.6);
           }
           .onb-ways-wrap {
             top: calc(var(--safe-top, 0px) + 300px);
