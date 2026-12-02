@@ -371,7 +371,7 @@ export default function OnboardingPage() {
               animate={{ y: flying ? "75%" : 0, opacity: flying ? 0 : 1 }}
               transition={{ duration: 1.4, ease: [0.45, 0, 0.55, 1] }}
             >
-              <Ground width={210} bottom={158} />
+              <Ground width={210} bottom={165} />
               <img src={`${ART}sisi-holding.webp`} alt="Sísí holding your Star" className="onb-art onb-fox" style={{ width: 190, left: "calc(50% - 95px)", bottom: 190 }} />
             </motion.div>
             {/* the Star is its own layer: it leaves her paws and flies up */}
@@ -713,7 +713,7 @@ export default function OnboardingPage() {
 }
 
 /** the little patch of grass Sísí stands on — just under her paws, never a full strip */
-function Ground({ width = 200, bottom = 190 }: { width?: number; bottom?: number }) {
+function Ground({ width = 200, bottom = 197 }: { width?: number; bottom?: number }) {
   return (
     <img
       src={`${ART}grass.webp`}
