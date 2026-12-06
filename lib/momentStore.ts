@@ -222,6 +222,7 @@ export async function loadMoments(): Promise<Moment[]> {
     }
     return (data as Row[]).map(fromRow);
   }
+  await moveLegacyPhotosOut(); // before importing them, or the copy overfills
   const list = await movePhotosOut(syncLegacy(readLocal()));
   const shown = await Promise.all(list.map(async (m) => (isPhotoRef(m.image) ? { ...m, image: await photoURL(m.image) } : m)));
   return shown.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
@@ -250,6 +251,37 @@ async function movePhotosOut(list: Moment[]): Promise<Moment[]> {
     // ignore: tried again next time
   }
   return next;
+}
+
+/**
+ * The older "sisi:postcards" key (a Star's picture, old postcards) kept its
+ * own copy of each photo as text too. Once imported above, move those out
+ * the same way.
+ */
+async function moveLegacyPhotosOut(): Promise<void> {
+  type P = { id: string; image?: string };
+  let cards: P[];
+  try {
+    cards = JSON.parse(localStorage.getItem("sisi:postcards") ?? "[]");
+  } catch {
+    return;
+  }
+  if (!Array.isArray(cards) || !cards.some((p) => p.image?.startsWith("data:"))) return;
+  const next = await Promise.all(
+    cards.map(async (p) => {
+      if (!p.image?.startsWith("data:")) return p;
+      try {
+        return { ...p, image: await putPhoto(p.id, p.image) };
+      } catch {
+        return p;
+      }
+    }),
+  );
+  try {
+    localStorage.setItem("sisi:postcards", JSON.stringify(next));
+  } catch {
+    // ignore
+  }
 }
 
 /** One Star's Full Journey: the same records, filtered. */
@@ -309,6 +341,7 @@ export async function createMoment(input: {
   }
   // the photo goes to IndexedDB; the Moment keeps only its reference
   const kept = m.image?.startsWith("data:") ? { ...m, image: await putPhoto(m.id, m.image) } : m;
+  await moveLegacyPhotosOut();
   writeLocal([kept, ...(await movePhotosOut(syncLegacy(readLocal())))]);
   return m;
 }

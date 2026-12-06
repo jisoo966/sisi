@@ -5,13 +5,14 @@
  *
  * Persistence:
  *   - 로그인 시 → Supabase Storage (postcards bucket) + postcards 테이블
- *   - 익명 시 → localStorage (dataURL 그대로)
+ *   - 익명 시 → localStorage, with the photo in IndexedDB ("photo:<id>")
  *
  * 모든 read/write 함수는 async.
  */
 
 import { createClient } from "@/lib/supabase/client";
 import { LOCAL_ONLY } from "@/lib/dataMode";
+import { isPhotoRef, photoURL, putPhoto } from "@/lib/photoStore";
 
 export type Postcard = {
   id: string;
@@ -107,13 +108,15 @@ export async function loadPostcards(): Promise<Postcard[]> {
     );
   }
 
-  // localStorage fallback
+  // this phone: the photo itself is in IndexedDB (lib/photoStore)
   if (typeof window === "undefined") return [];
+  let list: Postcard[];
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    list = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
   } catch {
     return [];
   }
+  return Promise.all(list.map(async (p) => (isPhotoRef(p.image) ? { ...p, image: (await photoURL(p.image)) ?? "" } : p)));
 }
 
 /** 최근 postcard 하나 (savedReveal 페이지용). */
@@ -188,11 +191,11 @@ export async function savePostcard(input: {
     };
   }
 
-  // localStorage fallback (dataURL 그대로 저장)
+  // this phone: the photo goes to IndexedDB, the postcard keeps its reference
   const postcard: Postcard = {
     id,
     text: input.text,
-    image: input.imageDataURL,
+    image: await putPhoto(id, input.imageDataURL),
     width: input.width,
     height: input.height,
     takenAt: input.takenAt ?? createdAt,
@@ -204,7 +207,7 @@ export async function savePostcard(input: {
   );
   existing.unshift(postcard);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
-  return postcard;
+  return { ...postcard, image: input.imageDataURL };
 }
 
 /** Edit a postcard's words (the image stays as it was). */
