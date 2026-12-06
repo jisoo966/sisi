@@ -14,7 +14,8 @@
  * everywhere at once.
  *
  * Storage
- *   device (local-only build): localStorage "sisi:moments-v1"
+ *   device (local-only build): localStorage "sisi:moments-v1"; a photo is
+ *     kept in IndexedDB (lib/photoStore) and the Moment holds "photo:<id>"
  *   Supabase (later): the existing `signs` table, extended additively by
  *     supabase/migrations/004_unified_moments.sql (not applied yet)
  *
@@ -31,6 +32,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { LOCAL_ONLY } from "@/lib/dataMode";
+import { deletePhoto, isPhotoRef, photoRef, photoURL, putPhoto } from "@/lib/photoStore";
 
 export type MomentSource = "journey_capture" | "star_check_in" | "sisi_conversation" | "sisi_note";
 export type MomentType = "general" | "something_good" | "small_step" | "companion_note" | "visualization";
@@ -220,8 +222,34 @@ export async function loadMoments(): Promise<Moment[]> {
     }
     return (data as Row[]).map(fromRow);
   }
-  const list = syncLegacy(readLocal());
-  return [...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const list = await movePhotosOut(syncLegacy(readLocal()));
+  const shown = await Promise.all(list.map(async (m) => (isPhotoRef(m.image) ? { ...m, image: await photoURL(m.image) } : m)));
+  return shown.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+}
+
+/**
+ * Photos saved before lib/photoStore were kept as text inside localStorage
+ * (and filled it). Move each one to IndexedDB, then keep only its reference.
+ * A photo that can't be moved just stays as it was.
+ */
+async function movePhotosOut(list: Moment[]): Promise<Moment[]> {
+  if (!list.some((m) => m.image?.startsWith("data:"))) return list;
+  const next = await Promise.all(
+    list.map(async (m) => {
+      if (!m.image?.startsWith("data:")) return m;
+      try {
+        return { ...m, image: await putPhoto(m.id, m.image) };
+      } catch {
+        return m;
+      }
+    }),
+  );
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {
+    // ignore: tried again next time
+  }
+  return next;
 }
 
 /** One Star's Full Journey: the same records, filtered. */
@@ -279,7 +307,9 @@ export async function createMoment(input: {
     notify();
     return m;
   }
-  writeLocal([m, ...syncLegacy(readLocal())]);
+  // the photo goes to IndexedDB; the Moment keeps only its reference
+  const kept = m.image?.startsWith("data:") ? { ...m, image: await putPhoto(m.id, m.image) } : m;
+  writeLocal([kept, ...(await movePhotosOut(syncLegacy(readLocal())))]);
   return m;
 }
 
@@ -338,9 +368,15 @@ export async function restoreMoment(m: Moment): Promise<void> {
     notify();
     return;
   }
+  pendingPhotoDelete.delete(m.id);
+  // what was shown (a blob: URL) goes back to being the stored reference
+  const image = m.image?.startsWith("data:") ? await putPhoto(m.id, m.image) : m.image?.startsWith("blob:") ? photoRef(m.id) : m.image;
   const list = syncLegacy(readLocal()).filter((x) => x.id !== m.id);
-  writeLocal([m, ...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
+  writeLocal([{ ...m, image }, ...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)));
 }
+
+/** a deleted Moment's photo is removed once "Undo" has passed */
+const pendingPhotoDelete = new Set<string>();
 
 /** Remove a Moment from every view (it was saved once, so once is enough). */
 export async function deleteMoment(id: string): Promise<void> {
@@ -353,7 +389,15 @@ export async function deleteMoment(id: string): Promise<void> {
     notify();
     return;
   }
-  writeLocal(syncLegacy(readLocal()).filter((m) => m.id !== id));
+  const before = syncLegacy(readLocal());
+  const ref = before.find((m) => m.id === id)?.image;
+  writeLocal(before.filter((m) => m.id !== id));
+  if (isPhotoRef(ref)) {
+    pendingPhotoDelete.add(id);
+    setTimeout(() => {
+      if (pendingPhotoDelete.delete(id)) void deletePhoto(ref);
+    }, 30_000);
+  }
 }
 
 /** A Star was deleted: its Moments stay, just no longer connected. */
