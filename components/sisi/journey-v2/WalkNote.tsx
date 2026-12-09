@@ -20,10 +20,10 @@ const KIND: Record<EntryKind, { chip: string; ph: string }> = {
   small_step: { chip: "A small step", ph: "What small step did you take?" },
 };
 
-/** "My small step: “Call someone I love.” \nIt felt " — begun, never finished for you */
-function stepDraft(step: string): string {
+/** My small step: “Call someone I love.” */
+function stepHint(step: string): string {
   const s = step.trim().replace(/[.]$/, "");
-  return `My small step: “${s.charAt(0).toUpperCase()}${s.slice(1)}.”\nIt felt `;
+  return `My small step: “${s.charAt(0).toUpperCase()}${s.slice(1)}.”`;
 }
 
 export function WalkNote({
@@ -58,11 +58,8 @@ export function WalkNote({
     if (!open) return;
     setError("");
     setSaving(false);
-    // after the small step: about that step, its words already begun
-    if (step && !plain) {
-      setKind("small_step");
-      setText((t) => t || stepDraft(step));
-    }
+    // after the small step: about that step (its words wait, in grey, as the field's hint)
+    if (step && !plain) setKind("small_step");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
@@ -96,7 +93,7 @@ export function WalkNote({
         open={open}
         onClose={onClose}
         label="Leave a small note"
-        question={question ?? (kind ? KIND[kind].ph : "What happened along the way?")}
+        question={question ?? (kind === "small_step" && step && !plain ? stepHint(step) : kind ? KIND[kind].ph : "What happened along the way?")}
         text={text}
         onText={setText}
         wish={star}
