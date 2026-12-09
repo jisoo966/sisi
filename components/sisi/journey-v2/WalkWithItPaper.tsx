@@ -46,63 +46,81 @@ export function WalkWithItPaper({
   /** ④ "Keep a postcard" (false: not now) */
   onPostcard: (keep: boolean) => void;
 }) {
+  const [stage, setStage] = useState<"choose" | "postcard">("choose");
+  useEffect(() => {
+    if (open) setStage("choose");
+  }, [open, mode]);
   return (
     <FocusPaper
       open={open && !!star}
       onClose={onClose}
-      title={mode === "affirm" ? "Walk with it" : "A small step"}
+      title={mode === "affirm" ? "Walk with it" : stage === "postcard" ? "A postcard" : "A small step"}
       titleId="wwi-title"
       className="wwi-focus"
     >
-      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} /> : <Step key={`s-${star.id}`} star={star} onStep={onStep} onPostcard={onPostcard} />)}
+      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
       <style jsx global>{`
         .wwi-body { padding-bottom: 4px; }
-        /* Sísí speaks: her lines, left-aligned like the title above them */
-        .wwi-lead, .wwi-q, .wwi-sub {
-          text-align: left; font-family: var(--font-editorial); font-weight: 400;
-          font-size: clamp(18px, 4.9vw, 20px); line-height: 1.35; text-wrap: pretty;
+        /* one order on every paper: the title above (FocusPaper) → Sísí's ask
+           (dialogue) → a quiet hint → the thing itself → one way on */
+        .wwi-lead, .wwi-q {
+          margin: 0; text-align: left; font-family: var(--font-editorial); font-weight: 400;
+          font-size: var(--text-dialogue); line-height: 1.4; color: var(--sisi-ink); text-wrap: pretty;
         }
-        .wwi-lead { margin: 0 0 16px; color: var(--sisi-ink); }
-        .wwi-q { margin: 0; color: var(--sisi-ink); }
-        .wwi-sub { margin: 2px 0 18px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); }
+        .wwi-sub {
+          margin: 2px 0 0; text-align: left; font-family: var(--font-editorial);
+          font-size: var(--text-body); line-height: 1.4; color: var(--ink-60, rgba(0, 0, 0, 0.55));
+        }
+        .wwi-gap { height: 16px; }
+        /* the words: the one big thing on the paper */
         .wwi-words {
-          width: 100%;
-          min-height: 92px;
-          resize: none;
-          font-family: var(--font-editorial);
-          font-style: italic;
-          font-size: clamp(19px, 5.2vw, 21px);
-          line-height: 1.35;
-          text-align: center;
-          padding: 16px 14px;
+          display: block; width: 100%; min-height: 0; resize: none; margin: 0; field-sizing: content;
+          padding: 18px 16px; border: 1px solid transparent; border-radius: 16px; background: rgba(255, 252, 244, 0.55);
+          border-image: url("/assets/ui/sketch-box-thin-soft.svg") 24 / 24px / 0 stretch;
+          font-family: var(--font-editorial); font-style: italic; font-size: var(--text-wish); line-height: 1.3;
+          color: var(--sisi-ink); text-align: center; outline: none;
         }
-        .wwi-from { margin: 8px 2px 0; font-size: 13px; color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
+        .wwi-words:focus { border-image-source: url("/assets/ui/sketch-box-thin-ink.svg"); }
+        .wwi-from { margin: 8px 2px 0; font-size: var(--text-meta); color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
         .wwi-from em { font-style: italic; }
-        .wwi-help { display: block; margin: 10px auto 0; }
-        /* hand-drawn boxes, like every other choice, button and field in Sísí */
+        .wwi-help {
+          display: inline-flex; align-items: center; gap: 5px; margin: 10px 0 0 2px; padding: 6px 0;
+          background: none; border: 0; cursor: pointer; font-family: var(--font-editorial);
+          font-size: var(--text-body); color: var(--ink-60, rgba(0, 0, 0, 0.55));
+        }
+        .wwi-help:disabled { opacity: 0.6; }
+        .wwi-help svg { color: var(--sisi-gold, #d4a82a); }
         .wwi-suggest {
-          display: block; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; cursor: pointer; background: none;
+          display: block; width: 100%; margin: 10px 0 0; padding: 12px 16px; border-radius: 14px; cursor: pointer; background: none;
           border: 1px solid transparent; border-image: url("/assets/ui/sketch-box-thin-soft.svg") 24 / 24px / 0 stretch;
-          font-family: var(--font-editorial); font-size: var(--text-body); color: var(--sisi-ink); text-align: center;
+          font-family: var(--font-editorial); font-style: italic; font-size: var(--text-dialogue); color: var(--sisi-ink); text-align: left;
         }
-        .wwi-suggest small { display: block; font-size: var(--text-meta); color: var(--ink-60); margin-bottom: 2px; }
-        .wwi-actions { margin-top: 18px; display: grid; gap: 6px; justify-items: center; }
+        .wwi-suggest small { display: block; font-style: normal; font-size: var(--text-meta); color: var(--ink-60); margin-bottom: 2px; }
+        .wwi-actions { margin-top: 22px; display: grid; gap: 4px; justify-items: center; }
         .wwi-actions .ds-btn { width: 100%; }
-        .wwi-choices { display: flex; flex-direction: column; gap: 10px; }
+        /* small steps: a quiet list, one picked */
+        .wwi-choices { display: flex; flex-direction: column; gap: 8px; }
         .wwi-choice {
-          display: flex; align-items: center; width: 100%; min-height: 56px; padding: 12px 16px; text-align: left;
+          display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 11px 14px; text-align: left;
           border-radius: 14px; cursor: pointer; background: none; color: var(--sisi-ink);
-          border: 1px solid transparent; border-image: url("/assets/ui/sketch-box-thin-ink.svg") 24 / 24px / 0 stretch;
-          font-family: var(--font-editorial); font-size: var(--text-body); line-height: 1.3;
-          transition: background-color var(--motion-instant) ease, opacity var(--motion-instant) ease;
+          border: 1px solid transparent; border-image: url("/assets/ui/sketch-box-thin-soft.svg") 24 / 24px / 0 stretch;
+          font-family: var(--font-editorial); font-size: var(--text-body); line-height: 1.35;
+          transition: background-color var(--motion-instant) ease;
         }
-        .wwi-choice:hover { background: var(--ink-08); }
-        .wwi-choice[aria-pressed="true"] { border-image-source: url("/assets/ui/sketch-box-bold-ink.svg"); background: var(--ink-08); }
-        .wwi-choices.has-pick .wwi-choice[aria-pressed="false"] { opacity: 0.55; }
-        .wwi-choice--own { border-image-source: url("/assets/ui/sketch-box-thin-soft.svg"); color: var(--ink-60); }
-        .wwi-choice--wait { color: transparent; border-image-source: url("/assets/ui/sketch-box-thin-soft.svg"); background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.07), rgba(0,0,0,0.03)); background-size: 200% 100%; animation: wwiWait 1.4s linear infinite; }
+        .wwi-dot {
+          flex: none; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box;
+          border: 1.5px solid var(--ink-40, rgba(0, 0, 0, 0.3)); display: grid; place-items: center;
+        }
+        .wwi-choice[aria-pressed="true"] { border-image-source: url("/assets/ui/sketch-box-thin-ink.svg"); background: rgba(255, 252, 244, 0.6); }
+        .wwi-choice[aria-pressed="true"] .wwi-dot { border-color: var(--sisi-ink); }
+        .wwi-choice[aria-pressed="true"] .wwi-dot::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sisi-ink); }
+        .wwi-choice--own {
+          min-height: 44px; border-image: none; border: 0; padding: 6px 2px; color: var(--ink-60);
+        }
+        .wwi-choice--own .wwi-dot { border-style: dashed; }
+        .wwi-choice--wait { color: transparent; background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.07), rgba(0,0,0,0.03)); background-size: 200% 100%; animation: wwiWait 1.4s linear infinite; }
         @keyframes wwiWait { to { background-position: -200% 0; } }
-        .wwi-own { width: 100%; margin-top: 8px; }
+        .wwi-own { width: 100%; margin-top: 2px; }
       `}</style>
     </FocusPaper>
   );
@@ -138,19 +156,20 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
 
   return (
     <Pane k="affirm">
-      <p className="wwi-lead">
-        Read it slowly.
-        <br />
-        Change any word that doesn’t feel like yours.
-      </p>
-      <textarea className="ds-field wwi-words" rows={3} maxLength={160} value={text} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
+      <p className="wwi-lead">Read it slowly.</p>
+      <p className="wwi-sub">Change any word that doesn’t feel like yours.</p>
+      <div className="wwi-gap" />
+      <textarea className="wwi-words" rows={1} maxLength={160} value={text} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
       {changed && (
         <p className="wwi-from">
           from your wish · <em>“{star.wish.trim()}”</em>
         </p>
       )}
       {offer === null ? (
-        <button type="button" className="ds-text-action wwi-help" onClick={help} disabled={asking}>
+        <button type="button" className="wwi-help" onClick={help} disabled={asking}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+          </svg>
           {asking ? "Sísí is thinking…" : "Help me say it"}
         </button>
       ) : offer ? (
@@ -177,8 +196,19 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
 }
 
 /* ③ one small step, then ④ a postcard if you like */
-function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | null) => void; onPostcard: (keep: boolean) => void }) {
-  const [stage, setStage] = useState<"choose" | "postcard">("choose");
+function Step({
+  star,
+  stage,
+  setStage,
+  onStep,
+  onPostcard,
+}: {
+  star: Star;
+  stage: "choose" | "postcard";
+  setStage: (s: "choose" | "postcard") => void;
+  onStep: (s: string | null) => void;
+  onPostcard: (keep: boolean) => void;
+}) {
   const [steps, setSteps] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [own, setOwn] = useState<string | null>(null);
@@ -206,6 +236,7 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
         <Pane k="choose">
           <p className="wwi-q">What is one small thing you could do toward it today?</p>
           <p className="wwi-sub">It can be very small.</p>
+          <div className="wwi-gap" />
           <div className={`wwi-choices${own === null && picked ? " has-pick" : ""}`} role="group" aria-label="Small steps">
             {(steps ?? ["", "", ""]).map((s, i) =>
               steps ? (
@@ -219,7 +250,8 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
                     setPicked(s);
                   }}
                 >
-                  {s}
+                  <span className="wwi-dot" aria-hidden />
+                  <span>{s}</span>
                 </button>
               ) : (
                 <span key={i} className="wwi-choice wwi-choice--wait" aria-hidden>
@@ -229,7 +261,8 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
             )}
             {own === null ? (
               <button type="button" className="wwi-choice wwi-choice--own" onClick={() => setOwn("")}>
-                + Write my own
+                <span className="wwi-dot" aria-hidden />
+                <span>Write my own</span>
               </button>
             ) : (
               <input
@@ -261,12 +294,8 @@ function Step({ star, onStep, onPostcard }: { star: Star; onStep: (s: string | n
         </Pane>
       ) : (
         <Pane k="postcard">
-          <p className="wwi-q">Keep this moment?</p>
-          <p className="wwi-sub">
-            A photo or a few words, if you like.
-            <br />
-            How is it connected to your wish?
-          </p>
+          <p className="wwi-q">Would you like to keep this moment?</p>
+          <p className="wwi-sub">A photo or a few words, if you like.</p>
           <div className="wwi-actions">
             <button type="button" className="ds-btn ds-btn--primary" onClick={() => onPostcard(true)}>
               Keep a postcard
