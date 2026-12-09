@@ -643,3 +643,16 @@ html.tour-moments .ds-nav-tab--moments { border-radius: 16px; animation: tourGlo
 }
 @keyframes cv-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes cv-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* a place reached by walking: its postcard in Sísí's words (journey arrival) */
+.arrive-card {
+  display: block;
+  width: 132px;
+  height: 96px;
+  margin: 2px auto 12px;
+  object-fit: cover;
+  border: 5px solid #fffaf0;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(9, 35, 42, 0.22);
+  transform: rotate(-3deg);
+}

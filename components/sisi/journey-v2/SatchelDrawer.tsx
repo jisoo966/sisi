@@ -6,6 +6,7 @@ import { haptic } from "@/lib/haptics";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { WORLDS, equipWorld, useEquippedWorld } from "@/lib/worlds";
 import type { WorldId } from "@/lib/starlight";
+import { routeAhead } from "@/lib/journeyRoute";
 import { CATALOG, fitsPlace, itemById, type ItemKind, type ShopItem } from "@/lib/shopCatalog";
 import { purchase, useShop } from "@/lib/shop";
 import { effectiveLook, saveLook, setPreview, useLooks, type Look } from "@/lib/looks";
@@ -270,10 +271,10 @@ export function SatchelDrawer({
       },
     }));
   } else if (tab === "place") {
+    const ahead = routeAhead(owned).place;
     cards = WORLDS.map((w) => {
       const id = `place:${w.id}`;
       const mine = owned.has(id);
-      const it = itemById(id);
       return {
         id,
         name: w.name,
@@ -281,7 +282,7 @@ export function SatchelDrawer({
         art: img(`/V2/themes/cards/${w.id}.webp`, "place"),
         on: d.place === w.id,
         owned: mine,
-        note: applied.place === w.id ? "Walking here" : mine ? "Yours" : it ? (shortNote(it) ?? priceNote(it)) : "",
+        note: applied.place === w.id ? "Walking here" : mine ? "Yours" : ahead === w.id ? "On the way" : "Further on",
         onPick: (el) => tapPlace(w.id, el),
       };
     });
@@ -368,7 +369,11 @@ export function SatchelDrawer({
 
   const showColours = tab === "lives" && d.look.butterflies !== null;
   // the bar shows only for what is being tried before buying (owned things change at once)
-  const bar = focusItem && need === 0 ? (
+  // places are reached by walking (lib/journeyRoute), never bought
+  const walkTo = focusItem?.kind === "place" && !owned.has(focusItem.id);
+  const bar = walkTo ? (
+    <p className="sd-msg" role="status">We’ll get there by walking together.</p>
+  ) : focusItem && need === 0 ? (
     <PrimaryButton block loading={busy} disabled={busy || !ready} onClick={(e) => buy(e.currentTarget)}>
       {focusItem.price > 0 ? (
         <>

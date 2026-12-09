@@ -43,6 +43,7 @@ const KEPT = [
   "sisi:thoughts-kept",
   "sisi:companion",
   "sisi:gifts",
+  "sisi:way",
   "sisi:today-v1",
   "sisi:route",
   "sisi:affirmations",

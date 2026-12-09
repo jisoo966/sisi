@@ -58,6 +58,8 @@ import { awardStarlight, localDate } from "@/lib/starlight";
 import { LandscapeGate } from "@/components/sisi/journey-v2/LandscapeGate";
 import { useStarlightEarned } from "@/lib/useStarlight";
 import { SHOP_BOUGHT_EVENT } from "@/components/sisi/journey-v2/SatchelDrawer";
+import { ARRIVED_EVENT } from "@/components/sisi/journey-v2/RouteCard";
+import { ARRIVAL_LINE, WALK_IN_LINE } from "@/lib/journeyRoute";
 import { bringButterflies } from "@/lib/shop";
 import { FIRST_STARLIGHT_LINE, markDiscoveryShown, onStarlight, pendingDiscovery } from "@/lib/starlight";
 import { markGiftShown, nextPathGift } from "@/lib/pathGifts";
@@ -68,7 +70,7 @@ import { AmbientMagic } from "@/components/sisi/effects/AmbientMagic";
 import { glintPoint, softGlint } from "@/lib/fx";
 import { anchorElement } from "@/lib/fxAnchors";
 import { useWeather, weatherLine, type Weather, type WeatherState } from "@/lib/weather";
-import { useEquippedWorld, WORLD_LOOK } from "@/lib/worlds";
+import { useEquippedWorld, WORLD_LOOK, type WorldId } from "@/lib/worlds";
 import { useSceneReady, useSceneTheme } from "@/lib/sceneTheme";
 import { Birds } from "@/components/sisi/journey-v2/Birds";
 import { PondFish } from "@/components/sisi/journey-v2/PondFish";
@@ -404,6 +406,16 @@ export default function JourneyPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [satchelOpen]);
+  /** a place reached by walking: her postcard of it, and the way in */
+  const [arrivedAt, setArrivedAt] = useState<WorldId | null>(null);
+  useEffect(() => {
+    const h = (e: Event) => {
+      const place = (e as CustomEvent<{ place?: WorldId }>).detail?.place;
+      if (place) setArrivedAt(place);
+    };
+    window.addEventListener(ARRIVED_EVENT, h);
+    return () => window.removeEventListener(ARRIVED_EVENT, h);
+  }, []);
   /** Sísí's few words when something new joins the walk (bought on the Map) */
   const [boughtLine, setBoughtLine] = useState<{ id: number; text: string } | null>(null);
   useEffect(() => {
@@ -1747,17 +1759,42 @@ export default function JourneyPage() {
             ((isWalking && !busy && !panelOpen && !chatOpen && !leavingTo && (env === "day" || first !== null) && !quiet && tour !== 2) ||
             // Customize, the first time: her words about Starlight, above the sheet
             (starlightLine && satchelOpen && isWalking) ||
-            (!!boughtLine && isWalking))
+            (!!boughtLine && isWalking) ||
+            (!!arrivedAt && isWalking && !panelOpen))
           }
           onTalk={(opening) => openChat(opening)}
           onSpeaking={setSpeaking}
           line={
-            boughtLine && isWalking
+            arrivedAt && isWalking && !panelOpen
+              ? {
+                  key: `arrived-${arrivedAt}`,
+                  text: (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="arrive-card" src={`/V2/themes/cards/${arrivedAt}.webp`} alt="" />
+                      {ARRIVAL_LINE[arrivedAt] ?? "Look how far we have come."}
+                    </>
+                  ),
+                  onDismiss: () => setArrivedAt(null),
+                  actions: [
+                    {
+                      label: "Walk in",
+                      act: () => {
+                        const place = arrivedAt;
+                        setArrivedAt(null);
+                        equipWorld(place);
+                        const line = WALK_IN_LINE[place];
+                        if (line) setTimeout(() => setBoughtLine({ id: Date.now(), text: line }), 900);
+                      },
+                    },
+                  ],
+                }
+              : boughtLine && isWalking
               ? { key: `bought-${boughtLine.id}`, text: boughtLine.text, onDismiss: () => setBoughtLine(null) }
               : starlightLine && satchelOpen
               ? {
                   key: "starlight-told",
-                  text: "Time together gathers Starlight. Spend it here, on new places and little lives for our walk.",
+                  text: "Time together gathers Starlight. Spend it here, on trees, flowers and little lives for our walk.",
                   onDismiss: () => {
                     markHint("starlightTold");
                     setStarlightLine(false);
