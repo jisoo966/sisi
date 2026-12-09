@@ -94,7 +94,7 @@ export function MapWelcome({ open, onDone }: { open: boolean; onDone: (brought: 
                 </div>
                 <motion.img
                   src={`${ART}map-open.webp`}
-                  alt="A forest path, a place on the Map"
+                  alt="A forest path, a place to walk"
                   className="mw-open"
                   initial={{ scaleX: 0.25, scaleY: 0.7, opacity: 0, rotate: -4 }}
                   animate={{ scaleX: 1, scaleY: 1, opacity: 1, rotate: 0 }}

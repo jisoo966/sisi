@@ -399,10 +399,10 @@ export function SatchelDrawer({
       open={open}
       onClose={onClose}
       live
-      closeLabel="Close the Map"
+      closeLabel="Close Customize"
       title={
         <>
-          <h2 className="sd-title">Map</h2>
+          <h2 className="sd-title">Customize</h2>
           {/* what there is to spend, where the eye starts */}
           <span
             className="sd-balance"

@@ -12,7 +12,7 @@ import { WORLDS, type WorldId } from "@/lib/worlds";
  *
  * No card, no numbers: the next place, and a hand-drawn line Sísí's paw
  * walks along as Starlight gathers toward it. The Starlight itself lives
- * in the Map. No days, no streaks. Tapping it opens the Map (Places).
+ * in Customize. No days, no streaks. Tapping it opens Customize (Places).
  */
 
 export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => void }) {
@@ -32,7 +32,7 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
       type="button"
       className={`route-sky${ready ? " is-ready" : ""}`}
       onClick={onOpen}
-      aria-label={next ? `Next, ${next.name}${ready ? ", ready to open" : ""}. Open the Map` : `${here}. Open the Map`}
+      aria-label={next ? `Next, ${next.name}${ready ? ", ready to open" : ""}. Customize` : `${here}. Customize`}
     >
       <span className="rs-words">
         {next ? (

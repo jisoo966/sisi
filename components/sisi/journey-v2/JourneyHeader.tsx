@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { IconButton, IconMenu } from "@/components/ds";
+import { IconButton, IconMenu, IconScenery } from "@/components/ds";
 import { markHint } from "@/lib/hints";
 
 /**
@@ -70,20 +70,17 @@ export function JourneyHeader({
             <IconButton
               quiet
               surface="dark"
-              label="Map"
+              label="Customize"
               className="satchel-btn"
               onClick={() => {
                 markHint("customize");
                 onSatchelClick();
               }}
             >
-              {/* the Map: where you walk (a folded map, its name beneath) */}
+              {/* customizing the walk: the scenery mark, its name beneath */}
               <span className="map-mark">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
-                  <path d="M3 6.2 8.6 4l6.8 2.4L21 4.2v13.6l-5.6 2.2-6.8-2.4L3 19.8z" />
-                  <path d="M8.6 4v13.6M15.4 6.4V20" />
-                </svg>
-                <span className="map-word">Map</span>
+                <IconScenery size={24} />
+                <span className="map-word">Customize</span>
               </span>
             </IconButton>
           </span>
@@ -112,7 +109,8 @@ export function JourneyHeader({
         /* quiet tools: one row, 44px targets, ~45px between centres */
         .right-col { display: flex; flex-direction: row; align-items: center; gap: 1px; flex-shrink: 0; margin-right: -10px; }
         .menu-wrap { position: relative; display: inline-flex; }
-        .map-mark { display: flex; flex-direction: column; align-items: center; gap: 1px; margin-top: 6px; }
+        .map-mark { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 6px; }
+        .tool-wrap { margin-right: 8px; }
         .map-word { font-family: var(--font-editorial); font-size: 11px; line-height: 1; letter-spacing: 0.02em; }
         .nudge-dot {
           position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 9999px;

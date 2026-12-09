@@ -318,7 +318,7 @@ export function GiftNote({ gift, open, onOpenMap }: { gift: Gift | null; open: b
                       onOpenMap();
                     }}
                   >
-                    Open the Map
+                    Open Customize
                   </PrimaryButton>
                 </motion.div>
               ) : step === "box" ? (
