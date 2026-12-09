@@ -1,41 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { IconPaws, StarGlyph } from "@/components/ds";
-import { walkedMinutes } from "@/lib/scenery";
 import { CATALOG } from "@/lib/shopCatalog";
 import { useShop } from "@/lib/shop";
 import { WORLDS, type WorldId } from "@/lib/worlds";
 
 /**
- * RouteCard — the home's "where are we going": from the place you walk in
- * to the next place, how much you have walked together, and the Starlight
- * gathered on the way (it opens the next place on the Map).
+ * RouteCard — the home's "where are we going", written on the sky itself:
  *
- *   Quiet Meadow  ───────🐾────  Bridge & Pond
- *   12 min walked together                 ✦ 9
+ *            Next · Bridge & Pond
+ *          ━━━━━━━━━━🐾─ ─ ─ ─ ─
  *
- * No days, no streaks: only the way you have come. Tapping it opens the Map.
+ * No card, no numbers: the next place, and a hand-drawn line Sísí's paw
+ * walks along as Starlight gathers toward it. The Starlight itself lives
+ * in the Map. No days, no streaks. Tapping it opens the Map (Places).
  */
-
-function walkedLine(min: number): string {
-  if (min < 1) return "Our first steps together";
-  if (min < 60) return `${Math.floor(min)} min walked together`;
-  const h = Math.floor(min / 60);
-  const m = Math.floor(min % 60);
-  return `${h} h${m ? ` ${m} min` : ""} walked together`;
-}
 
 export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => void }) {
   const { balance, owned } = useShop();
-  const [min, setMin] = useState(0);
-
-  useEffect(() => {
-    const tick = () => setMin(walkedMinutes());
-    tick();
-    const t = setInterval(tick, 3000);
-    return () => clearInterval(t);
-  }, []);
 
   const here = WORLDS.find((w) => w.id === world)?.name ?? "Quiet Meadow";
   // the next place not yet opened, in the order of the road
@@ -44,105 +25,126 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
   );
   const progress = next ? Math.min(1, balance / next.price) : 1;
   const ready = !!next && balance >= next.price;
+  const pct = `${(progress * 100).toFixed(1)}%`;
 
   return (
-    <button type="button" className="route-card" onClick={onOpen} aria-label={`${here}${next ? ` to ${next.name}` : ""}. ${walkedLine(min)}. ${balance} Starlight. Open the Map`}>
-      <span className="rc-row">
-        <span className="rc-here">{here}</span>
-        {next && <span className="rc-next">{next.name}</span>}
+    <button
+      type="button"
+      className={`route-sky${ready ? " is-ready" : ""}`}
+      onClick={onOpen}
+      aria-label={next ? `Next, ${next.name}${ready ? ", ready to open" : ""}. Open the Map` : `${here}. Open the Map`}
+    >
+      <span className="rs-words">
+        {next ? (
+          <>
+            <span className="rs-soft">{ready ? "Ready" : "Next"} · </span>
+            <span className="rs-place">{next.name}</span>
+          </>
+        ) : (
+          <span className="rs-place">{here}</span>
+        )}
       </span>
       {next && (
-        <span className="rc-track" aria-hidden>
-          <span className="rc-fill" style={{ width: `${progress * 100}%` }} />
-          <span className="rc-paw" style={{ left: `${progress * 100}%` }}>
-            <IconPaws size={12} />
+        <span className="rs-line" aria-hidden>
+          <span className="rs-track" />
+          <span className="rs-fill" style={{ width: pct }} />
+          <span className="rs-paw" style={{ left: pct }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+              <ellipse cx="12" cy="15.6" rx="5.2" ry="4.4" />
+              <circle cx="5.4" cy="9.6" r="2.3" />
+              <circle cx="9.5" cy="5.8" r="2.3" />
+              <circle cx="14.5" cy="5.8" r="2.3" />
+              <circle cx="18.6" cy="9.6" r="2.3" />
+            </svg>
           </span>
         </span>
       )}
-      <span className="rc-row rc-meta">
-        <span>{ready ? `${next!.name} is ready to open` : walkedLine(min)}</span>
-        <span className="rc-light">
-          <StarGlyph size={14} />
-          {balance}
-        </span>
-      </span>
       <style jsx>{`
-        .route-card {
+        .route-sky {
           position: absolute;
           top: var(--header-top);
           left: 50%;
           transform: translateX(-50%);
-          width: min(calc(100% - 2 * max(var(--stage-padding), var(--safe-left)) - 72px), 300px);
+          width: min(calc(100% - 2 * max(var(--stage-padding), var(--safe-left)) - 96px), 230px);
+          min-height: 44px;
           z-index: 12;
           display: flex;
           flex-direction: column;
-          gap: 6px;
-          padding: 9px 14px 8px;
+          align-items: center;
+          gap: 7px;
+          padding: 6px 0 4px;
           border: 0;
-          border-radius: 16px;
-          background: rgba(245, 239, 228, 0.9);
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-          color: var(--sisi-ink);
+          background: none;
+          color: var(--on-sky);
           font-family: var(--font-editorial);
-          text-align: left;
           cursor: pointer;
+          transition: color 4s ease;
           -webkit-tap-highlight-color: transparent;
         }
-        .route-card:active {
-          transform: translateX(-50%) scale(0.98);
+        .route-sky:active {
+          transform: translateX(-50%) scale(0.97);
         }
-        .rc-row {
-          display: flex;
-          justify-content: space-between;
-          align-items: baseline;
-          gap: 8px;
-          font-size: 14px;
-          line-height: 1.2;
+        .rs-words {
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
           white-space: nowrap;
+          font-size: 17px;
+          line-height: 1.2;
+          text-shadow: 0 1px 8px rgba(0, 20, 60, 0.18);
         }
-        .rc-next {
-          color: var(--ink-60);
+        .rs-soft {
+          opacity: 0.85;
         }
-        .rc-track {
+        .rs-place {
+          font-weight: 600;
+        }
+        /* a hand-drawn line (the same pen as the sketch boxes) */
+        .rs-line {
           position: relative;
           display: block;
-          height: 4px;
-          margin: 3px 0 2px;
-          border-radius: 4px;
-          background: rgba(0, 0, 0, 0.08);
+          width: 100%;
+          height: 12px;
         }
-        .rc-fill {
+        .rs-track,
+        .rs-fill {
           position: absolute;
           inset: 0 auto 0 0;
-          border-radius: 4px;
-          background: var(--sisi-gold);
-          transition: width 600ms ease;
+          -webkit-mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 230px 100% no-repeat;
+          mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 230px 100% no-repeat;
         }
-        .rc-paw {
+        .rs-track {
+          right: 0;
+          background: currentColor;
+          opacity: 0.38;
+        }
+        .rs-fill {
+          background: #f6dc8c;
+          filter: drop-shadow(0 0 3px rgba(246, 220, 140, 0.7));
+          transition: width 800ms ease;
+        }
+        .rs-paw {
           position: absolute;
           top: 50%;
-          width: 20px;
-          height: 20px;
-          margin: -10px 0 0 -10px;
           display: grid;
           place-items: center;
-          border-radius: 50%;
-          background: #fbf7ee;
-          border: 1.5px solid var(--sisi-gold);
-          color: var(--sisi-ink);
-          transition: left 600ms ease;
+          width: 26px;
+          height: 26px;
+          margin: -14px 0 0 -13px;
+          transform: rotate(90deg);
+          color: var(--on-sky);
+          filter: drop-shadow(0 1px 3px rgba(0, 20, 60, 0.25));
+          transition: left 800ms ease, color 4s ease;
         }
-        .rc-meta {
-          font-family: var(--font-ui);
-          font-size: 12px;
-          color: var(--ink-60);
+        .is-ready .rs-paw {
+          color: #f6dc8c;
+          filter: drop-shadow(0 0 5px rgba(246, 220, 140, 0.9));
         }
-        .rc-light {
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
-          color: var(--sisi-ink);
-          font-weight: 500;
+        @media (prefers-reduced-motion: reduce) {
+          .rs-fill,
+          .rs-paw {
+            transition: none;
+          }
         }
       `}</style>
     </button>
