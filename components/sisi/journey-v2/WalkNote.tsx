@@ -20,6 +20,12 @@ const KIND: Record<EntryKind, { chip: string; ph: string }> = {
   small_step: { chip: "A small step", ph: "What small step did you take?" },
 };
 
+/** "My small step: “Call someone I love.” \nIt felt " — begun, never finished for you */
+function stepDraft(step: string): string {
+  const s = step.trim().replace(/[.]$/, "");
+  return `My small step: “${s.charAt(0).toUpperCase()}${s.slice(1)}.”\nIt felt `;
+}
+
 export function WalkNote({
   open,
   star,
@@ -27,6 +33,7 @@ export function WalkNote({
   onSaved,
   question,
   plain = false,
+  step = null,
 }: {
   open: boolean;
   star: Star;
@@ -36,6 +43,8 @@ export function WalkNote({
   question?: string;
   /** only the words (no kinds, no toast: the caller shows where it went) */
   plain?: boolean;
+  /** today's chosen small step: the note starts as that step, already written (yours to change) */
+  step?: string | null;
 }) {
   // the kind is optional: a moment is enough; a sign or a small step if you like
   const [kind, setKind] = useState<EntryKind | null>(null);
@@ -49,6 +58,12 @@ export function WalkNote({
     if (!open) return;
     setError("");
     setSaving(false);
+    // after the small step: about that step, its words already begun
+    if (step && !plain) {
+      setKind("small_step");
+      setText((t) => t || stepDraft(step));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
     if (!toast) return;

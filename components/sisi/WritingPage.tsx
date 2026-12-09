@@ -82,11 +82,26 @@ export function WritingPage({
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
   };
+  const fieldEl = useRef<HTMLTextAreaElement | null>(null);
   const fieldRef = useCallback((el: HTMLTextAreaElement | null) => {
+    fieldEl.current = el;
     if (!el) return;
     takeKeyboard(el);
     fit(el);
   }, []);
+  // words that arrive already begun (a draft): the field fits them, the caret waits at their end
+  useEffect(() => {
+    const el = fieldEl.current;
+    if (el) fit(el);
+  }, [text]);
+  useEffect(() => {
+    if (!open) return;
+    const t = setTimeout(() => {
+      const el = fieldEl.current;
+      if (el && document.activeElement === el) el.setSelectionRange(el.value.length, el.value.length);
+    }, 80);
+    return () => clearTimeout(t);
+  }, [open]);
 
   const pickable = !!onWish && wishes.length > 0;
   const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {

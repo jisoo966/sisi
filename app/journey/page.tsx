@@ -2101,6 +2101,7 @@ export default function JourneyPage() {
             onClose={() => setNoteOpen(false)}
             question={tour === 1 ? "What makes this wish matter to you?" : undefined}
             plain={tour === 1}
+            step={tour === 1 ? null : today.step ?? null}
             onSaved={(e) => {
               rememberSaved(`s-${e.id}`);
               if (tourRef.current === 1) {
