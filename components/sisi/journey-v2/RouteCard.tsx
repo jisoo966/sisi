@@ -49,7 +49,7 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           <span className="rs-track" />
           <span className="rs-fill" style={{ width: pct }} />
           <span className="rs-paw" style={{ left: pct }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
               <ellipse cx="12" cy="15.6" rx="5.2" ry="4.4" />
               <circle cx="5.4" cy="9.6" r="2.3" />
               <circle cx="9.5" cy="5.8" r="2.3" />
@@ -65,13 +65,13 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           top: var(--header-top);
           left: 50%;
           transform: translateX(-50%);
-          width: min(calc(100% - 2 * max(var(--stage-padding), var(--safe-left)) - 96px), 230px);
+          width: 168px;
           min-height: 44px;
           z-index: 12;
           display: flex;
           flex-direction: column;
           align-items: center;
-          gap: 7px;
+          gap: 3px;
           padding: 6px 0 4px;
           border: 0;
           background: none;
@@ -89,38 +89,41 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-          font-size: 17px;
+          font-size: 16px;
           line-height: 1.2;
           text-shadow: 0 1px 8px rgba(0, 20, 60, 0.18);
         }
         .rs-soft {
-          opacity: 0.85;
+          font-weight: 400;
+          opacity: 0.9;
         }
         .rs-place {
-          font-weight: 600;
+          font-weight: 500;
+          /* the serif loads one weight: a hair of outline gives the name its weight */
+          -webkit-text-stroke: 0.5px currentColor;
         }
         /* a hand-drawn line (the same pen as the sketch boxes) */
         .rs-line {
           position: relative;
           display: block;
-          width: 100%;
-          height: 12px;
+          width: 152px;
+          height: 11px;
         }
         .rs-track,
         .rs-fill {
           position: absolute;
           inset: 0 auto 0 0;
-          -webkit-mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 230px 100% no-repeat;
-          mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 230px 100% no-repeat;
+          -webkit-mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 152px 100% no-repeat;
+          mask: url("/assets/ui/sketch-line-bold-ink.svg") left center / 152px 100% no-repeat;
         }
         .rs-track {
           right: 0;
           background: currentColor;
-          opacity: 0.38;
+          opacity: 0.42;
         }
         .rs-fill {
-          background: #f6dc8c;
-          filter: drop-shadow(0 0 3px rgba(246, 220, 140, 0.7));
+          background: currentColor;
+          filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.35));
           transition: width 800ms ease;
         }
         .rs-paw {
@@ -128,10 +131,9 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           top: 50%;
           display: grid;
           place-items: center;
-          width: 26px;
-          height: 26px;
-          margin: -14px 0 0 -13px;
-          transform: rotate(90deg);
+          width: 22px;
+          height: 22px;
+          margin: -12px 0 0 -11px;
           color: var(--on-sky);
           filter: drop-shadow(0 1px 3px rgba(0, 20, 60, 0.25));
           transition: left 800ms ease, color 4s ease;
