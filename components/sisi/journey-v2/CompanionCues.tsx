@@ -334,6 +334,7 @@ export function CompanionCues({
         .cc-thought-text { margin: 0; font-family: var(--font-editorial); font-size: var(--text-speech); line-height: var(--leading-dialogue); } /* Sísí's voice: one size everywhere */
         /* the home's line: the words you walk with today, and today's quiet checks */
         .today-words { display: block; font-style: italic; font-size: 1.12em; line-height: 1.3; }
+        .kept-ask { display: block; margin-top: 8px; }
         .today-checks { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; font-family: var(--font-ui); font-size: var(--text-meta); color: var(--ink-60); }
         .today-checks .is-done { color: var(--sisi-ink); }
         .cc-kicker { margin: 0 0 4px; font-family: var(--font-ui); font-weight: 500; font-size: var(--text-meta); color: var(--ink-60); letter-spacing: 0.005em; }

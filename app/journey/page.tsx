@@ -1990,17 +1990,18 @@ export default function JourneyPage() {
                 : {
                     // ⑤ kept — what you chose stays with you; nothing is promised
                     key: "walk-kept",
+                    // the same shape as the morning's: a quiet line above, the words, her ask
+                    kicker: today.step ? "Your small step for today" : undefined,
                     text: today.step ? (
                       <>
-                        {today.postcard ? "Today’s walk and its postcard are kept." : "Today’s walk is kept."} Your small step: <em>{today.step.replace(/[.]$/, "")}</em>.
-                        <br />
-                        Whenever you do it, tell me how it felt.
+                        <em className="today-words">“{asSentence(today.step).replace(/[.]$/, "")}.”</em>
+                        <span className="kept-ask">Whenever you do it, tell me how it felt.</span>
                       </>
                     ) : (
                       today.postcard ? "Today’s walk and its postcard are kept. Come back whenever you like." : "Today’s walk is kept. Come back whenever you like."
                     ),
                     // written right here, never a trip up to the Stars
-                    actions: [{ label: "Leave a small note", act: () => { primeKeyboard(); setNoteOpen(true); setWalkLine(null); }, quiet: true }],
+                    actions: [{ label: "Leave a small note", act: () => { primeKeyboard(); setNoteOpen(true); setWalkLine(null); } }],
                   }
           }
         />
