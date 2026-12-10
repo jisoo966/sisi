@@ -31,15 +31,16 @@ export const sisiChatAssets: Record<SisiChatExpression, string> = {
  * Measured on the master PNGs (image px): canvas size, top of the ears,
  * bottom of the paws (feet when seated), and the midpoint between the eyes.
  *   h     character height as a fraction of the stage height
- *   sink  how far the paws rest below the stage bottom (onto the paper)
+ *   sink  how far the paws reach below the stage bottom: just over the
+ *         paper's edge (hanging on it), never lying on top of it
  * Tuned so the eye line stays within ~1% for listening / comfort / thinking
  * and the heads read as the same size; seated sits a little smaller.
  */
 const LAYOUT: Record<SisiChatExpression, { iw: number; ih: number; top: number; bottom: number; eyeX: number; h: number; sink: number }> = {
-  listening: { iw: 1536, ih: 1024, top: 74, bottom: 965, eyeX: 714, h: 0.92, sink: 0 },
-  comfort: { iw: 1536, ih: 1024, top: 106, bottom: 928, eyeX: 722, h: 0.9, sink: 0.012 },
-  thinking: { iw: 1417, ih: 1110, top: 45, bottom: 1077, eyeX: 680, h: 1.06, sink: 0.135 },
-  seated: { iw: 1218, ih: 1292, top: 154, bottom: 1201, eyeX: 601, h: 1.08, sink: 0.1 },
+  listening: { iw: 1536, ih: 1024, top: 74, bottom: 965, eyeX: 714, h: 0.92, sink: -0.04 },
+  comfort: { iw: 1536, ih: 1024, top: 106, bottom: 928, eyeX: 722, h: 0.9, sink: -0.03 },
+  thinking: { iw: 1417, ih: 1110, top: 45, bottom: 1077, eyeX: 680, h: 1.06, sink: -0.005 },
+  seated: { iw: 1218, ih: 1292, top: 154, bottom: 1201, eyeX: 601, h: 1.08, sink: -0.01 },
 };
 /** stage height / width */
 const STAGE_AR = 0.8;
