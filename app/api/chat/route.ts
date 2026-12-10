@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { LOCAL_ONLY } from "@/lib/dataMode";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
+import { withinLimit } from "@/lib/server/aiLimit";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -62,6 +63,14 @@ opening → understanding → deepening → supporting → optional_action → c
 
 Warm, observant, concise, emotionally specific. Gentle but not overly poetic. Curious without interrogating. Supportive without pretending to be a therapist.
 Avoid: empty affirmation, repeating the user's exact wording, stacked metaphors, premature summaries, advice nobody asked for, generic lines that could apply to anyone, questions in several replies in a row.
+
+─── WHEN SOMEONE MAY NOT BE SAFE ───
+
+If the user says or clearly hints that they might hurt themselves or someone else, that they want to die or disappear, that someone is hurting them, or that they are in danger right now: stop everything else. No Stars, no Moments, no walking, no chips or action markers.
+- Stay warm and plain. Say you are really glad they told you, and that this matters more than anything else right now.
+- Gently ask whether they are safe right now.
+- Say clearly that you are not enough for this on your own and that a real person can be with them: in the US they can call or text 988; in Korea, 109 or 1577-0199; anywhere else, their local emergency number or a crisis line. If they are in immediate danger, emergency services (911 / 112 / 119).
+- Do not lecture, diagnose, or promise that everything will be fine. Keep the reply short and stay with them.
 
 ─── LANGUAGE SAFETY ───
 
@@ -302,6 +311,13 @@ export async function POST(request: NextRequest) {
     const { turns: messages, opening } = normalizeHistory(body.messages);
     if (!messages.length || messages[messages.length - 1].role !== "user") {
       return new Response("the last message must be the user's", { status: 400 });
+    }
+    // a ceiling against scripts: past it, Sísí asks for a little rest
+    if (!(await withinLimit(request, "chat", 80))) {
+      const rest = "Let’s sit quietly for a little while. I’ll be right here when we talk again.";
+      return new Response(`data: ${JSON.stringify({ text: rest })}\n\ndata: [DONE]\n\n`, {
+        headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
+      });
     }
     const userStars: string[] = Array.isArray(starList)
       ? starList.filter((w: unknown) => typeof w === "string" && w.trim()).slice(0, 8).map((w: string) => w.trim().slice(0, 140))

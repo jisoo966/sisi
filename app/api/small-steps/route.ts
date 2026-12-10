@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { withinLimit } from "@/lib/server/aiLimit";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
     const { wish, affirmation } = (await req.json()) as { wish?: string; affirmation?: string };
     const w = (wish ?? "").trim().slice(0, 200);
     if (!w || !process.env.ANTHROPIC_API_KEY) return NextResponse.json({ steps: [] });
+    if (!(await withinLimit(req, "small-steps", 30))) return NextResponse.json({ steps: [] });
     const a = (affirmation ?? "").trim().slice(0, 200);
 
     const res = await anthropic.messages.create({

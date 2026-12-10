@@ -6,7 +6,8 @@ import { generateAngelMessage } from "@/lib/angel-messages";
 // Vercel Cron — runs at 8am and 9pm UTC daily
 export async function GET(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || authHeader !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

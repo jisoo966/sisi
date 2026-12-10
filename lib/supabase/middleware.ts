@@ -31,9 +31,28 @@ function matchesRoute(pathname: string, routes: string[]): boolean {
   );
 }
 
+// 만들면서 쓰는 화면들 — 실제 사이트에서는 없는 페이지로 (개발 서버·미리보기에서는 그대로)
+const DEV_ONLY = [
+  "/test-ui",
+  "/test-stickers",
+  "/gallery-legacy",
+  "/gallery-trail-vertical",
+  "/journey/tune",
+  "/journey/tune-shadow",
+  "/my-stars/tune-star",
+  "/world-prototype.html",
+  "/world-prototype-side.html",
+  "/journey-v2-preview.html",
+  "/__mock",
+];
+
 export async function updateSession(request: NextRequest) {
   const supabaseResponse = NextResponse.next({ request });
   const pathname = request.nextUrl.pathname;
+
+  if (process.env.VERCEL_ENV === "production" && matchesRoute(pathname, DEV_ONLY)) {
+    return NextResponse.rewrite(new URL("/__not-here", request.url), { status: 404 });
+  }
 
   // 항상 공개인 라우트는 통과
   if (matchesRoute(pathname, ALWAYS_PUBLIC)) {

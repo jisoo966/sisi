@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
+import { withinLimit } from "@/lib/server/aiLimit";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
     const { wish } = (await req.json()) as { wish?: string };
     const w = (wish ?? "").trim().slice(0, 200);
     if (!w || !process.env.ANTHROPIC_API_KEY) return NextResponse.json({ line: null });
+    if (!(await withinLimit(req, "present-tense", 40))) return NextResponse.json({ line: null });
 
     const res = await anthropic.messages.create({
       model: "claude-sonnet-4-6",

@@ -103,14 +103,22 @@ export async function bringButterflies(): Promise<void> {
 
 const MIGRATED = "sisi:shop-migrated-v1";
 
+/** the day the shop opened: only those who walked before it keep every place */
+const SHOP_OPENED = "2026-10-16";
+
+/**
+ * Walked with Sísí before the shop existed (something kept before that day).
+ * A new walker has history too (the Star made in onboarding), but all of it
+ * is new — they start with the meadow and reach the rest by walking.
+ */
 function hasHistory(): boolean {
   try {
-    return !!(
-      localStorage.getItem("sisi:guest-onboarded") === "true" ||
-      (JSON.parse(localStorage.getItem("sisi:stars") ?? "[]") as unknown[]).length ||
-      localStorage.getItem("sisi:moments-v1") ||
-      starlightRows().length
-    );
+    const before = (d: unknown) => typeof d === "string" && d.slice(0, 10) < SHOP_OPENED;
+    for (const key of ["sisi:stars", "sisi:moments-v1"]) {
+      const list = JSON.parse(localStorage.getItem(key) ?? "[]") as { createdAt?: unknown }[];
+      if (Array.isArray(list) && list.some((x) => before(x?.createdAt))) return true;
+    }
+    return starlightRows().some((r) => before(r.created_at));
   } catch {
     return false;
   }
