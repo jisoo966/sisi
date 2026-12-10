@@ -25,13 +25,25 @@ export const ARRIVED_EVENT = "sisi:arrived";
 export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => void }) {
   const { owned } = useShop();
   const [way, setWay] = useState<Route | null>(null);
+  const [moving, setMoving] = useState(false);
   const opening = useRef<string | null>(null);
 
-  // count the walk in every place (the landmarks count it too, where a road has them)
+  // count the walk in every place (the landmarks count it too, where a road has them);
+  // while Sísí walks, the paw steps (a stretch is long: the line alone moves too slowly to see)
   useEffect(() => {
-    const unsub = worldClock().subscribe((f) => routePosition(world, f.groundDistance));
+    let last = -1;
+    let movedAt = 0;
+    const unsub = worldClock().subscribe((f) => {
+      routePosition(world, f.groundDistance);
+      if (f.groundDistance !== last) {
+        last = f.groundDistance;
+        movedAt = performance.now();
+      }
+    });
+    const t = setInterval(() => setMoving(performance.now() - movedAt < 500), 300);
     return () => {
       unsub();
+      clearInterval(t);
       saveRoute();
     };
   }, [world]);
@@ -73,7 +85,7 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
         <span className="rs-line" key={way.name} aria-hidden>
           <span className="rs-track" />
           <span className="rs-fill" style={{ width: pct }} />
-          <span className="rs-paw" style={{ left: pct }}>
+          <span className={`rs-paw${moving && !ready ? " is-moving" : ""}`} style={{ left: pct }}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
               <ellipse cx="12" cy="15.6" rx="5.2" ry="4.4" />
               <circle cx="5.4" cy="9.6" r="2.3" />
@@ -163,6 +175,28 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           filter: drop-shadow(0 1px 3px rgba(0, 20, 60, 0.25));
           transition: left 1000ms linear, color 4s ease;
         }
+        /* stepping along while she walks */
+        .rs-paw svg {
+          transform-origin: 50% 80%;
+        }
+        .rs-paw.is-moving svg {
+          animation: rs-step 0.84s ease-in-out infinite;
+        }
+        @keyframes rs-step {
+          0%,
+          100% {
+            transform: translateY(0) rotate(-10deg);
+          }
+          25% {
+            transform: translateY(-3px) rotate(0deg);
+          }
+          50% {
+            transform: translateY(0) rotate(10deg);
+          }
+          75% {
+            transform: translateY(-3px) rotate(0deg);
+          }
+        }
         .is-ready .rs-paw {
           color: #f6dc8c;
           filter: drop-shadow(0 0 5px rgba(246, 220, 140, 0.9));
@@ -171,6 +205,9 @@ export function RouteCard({ world, onOpen }: { world: WorldId; onOpen: () => voi
           .rs-fill,
           .rs-paw {
             transition: none;
+          }
+          .rs-paw.is-moving svg {
+            animation: none;
           }
         }
       `}</style>
