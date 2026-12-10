@@ -140,7 +140,13 @@ export function SisiSpeechBubble({
   useLayoutEffect(() => {
     const el = innerRef.current;
     if (!el) return;
-    const measure = () => setH(el.offsetHeight);
+    // the laid-out height, fractions rounded up (a rounded-down height
+    // clipped the last row by a hair); the bubble may still be scaling in
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      const scale = el.offsetWidth && r.width ? r.width / el.offsetWidth : 1;
+      setH(Math.ceil(r.height / (scale || 1)));
+    };
     measure();
     first.current = false;
     const ro = new ResizeObserver(measure);
@@ -217,7 +223,9 @@ export function SisiSpeechBubble({
         .sisi-speech--center { text-align: center; text-wrap: balance; }
         .sisi-speech--right { text-align: right; }
         .sisi-speech-clip { position: relative; overflow: hidden; }
-        .sisi-speech-inner { display: block; }
+        /* flow-root: a child's margin stays inside and is measured (one that
+           escaped pushed the words down and clipped the last row) */
+        .sisi-speech-inner { display: flow-root; }
         .sisi-speech-text { display: block; }
         .sisi-line { display: block; } /* a sentence to a line */
         .sisi-speech-text em { font-style: italic; }
