@@ -1,30 +1,27 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { IconPaws } from "@/components/ds";
 import { haptic } from "@/lib/haptics";
 
 /**
- * HoldToReceive — the words sit on a little paper; below them, today's stamp
- * place. (Sísí peeks over the sheet's top edge — the parent draws her, and
- * closes her eyes while onHeldChange says you're holding.)
+ * HoldToReceive — a rubber stamp, waiting under the words.
  *
- *        ┌───────────────────────────────┐
- *        │   I am loved, and I love freely. │
- *        │              ◌                 │   press and hold the paw:
- *        │        Hold to receive         │   Sísí closes her eyes, ink
- *        └───────────────────────────────┘   rises in the paw (~0.9 s)
+ *            ‘I am loved, and I love freely.’
  *
- * When full: one light vibration (Android; elsewhere the paper settles), a
- * rubber stamp lands in the slot — "walked with sísí", today's date and the
- * same paws the Star's calendar keeps for a day walked — and onReceived().
- * Let go early: the ink drains back. A short tap says how. Space / Enter too.
- * No countdown, no numbers, no celebration.
+ *                      (●) ← an inked stamp face: rough edge, a paw
+ *                 Hold to receive
+ *
+ * Press and hold (~0.9 s): the stamp sinks a little, a ring of ink draws
+ * round it (and Sísí, on the sheet's edge, closes her eyes — onHeldChange).
+ * When full: one light vibration (Android), the stamp lifts and leaves its
+ * print — a ring, the paw, today's date — and onReceived(). Let go early:
+ * the ring drains back. A short tap says how. Space / Enter too.
  */
 
 const HOLD_MS = 900;
+const INK = "#b5574a";
 
-/** Sísí's single paw (the one that walks the home's line) */
+/** Sísí's single paw (the one that walks the home's line), in a 24 box */
 export function PawShape() {
   return (
     <>
@@ -37,45 +34,71 @@ export function PawShape() {
   );
 }
 
-const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }).toLowerCase();
+const stampDate = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
 
-/**
- * The rubber stamp: a double ring, words around it, the calendar's paws in
- * the middle — inked unevenly (grain where the rubber didn't quite touch,
- * a soft bleed at the edges), pressed a little crooked.
- */
-export function WalkStamp({ date, size = 96 }: { date: string; size?: number }) {
+/** rubber texture: rough edges, and specks where the ink didn't take */
+function InkFilter({ id, seed = 3 }: { id: string; seed?: number }) {
+  return (
+    <filter id={id} x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" result="edge" />
+      <feDisplacementMap in="SourceGraphic" in2="edge" scale="2.2" result="rough" />
+      <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="3" seed={seed} result="grain" />
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2" result="take" />
+      <feComposite in="rough" in2="take" operator="in" />
+    </filter>
+  );
+}
+
+/** the print it leaves: one rough ring, the paw, the date */
+export function WalkStamp({ date, size = 104 }: { date: string; size?: number }) {
   return (
     <svg className="walk-stamp" viewBox="0 0 100 100" width={size} height={size} aria-hidden>
       <defs>
-        <filter id="ws-ink" x="-5%" y="-5%" width="110%" height="110%">
-          {/* rough rubber edges */}
-          <feTurbulence type="fractalNoise" baseFrequency="0.55" numOctaves="2" seed="7" result="edge" />
-          <feDisplacementMap in="SourceGraphic" in2="edge" scale="1.2" result="rough" />
-          {/* where the ink didn't take: fine speckle, a few larger gaps */}
-          <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="3" seed="3" result="grain" />
-          <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.3 2.05" result="take" />
-          <feComposite in="rough" in2="take" operator="in" />
-        </filter>
-        <path id="ws-top" d="M 19 50 A 31 31 0 0 1 81 50" />
-        <path id="ws-bottom" d="M 22 54 A 28 28 0 0 0 78 54" />
+        <InkFilter id="ws-ink" />
       </defs>
-      <g filter="url(#ws-ink)" fill="currentColor" stroke="currentColor">
-        <circle cx="50" cy="50" r="45" fill="none" strokeWidth="3.4" />
-        <circle cx="50" cy="50" r="39.5" fill="none" strokeWidth="1.1" />
-        <text fontSize="9.4" letterSpacing="1.3" stroke="none" fontFamily="var(--font-editorial)">
-          <textPath href="#ws-top" startOffset="50%" textAnchor="middle">
-            walked with sísí
-          </textPath>
-        </text>
-        <text fontSize="9" letterSpacing="1.2" stroke="none" fontFamily="var(--font-editorial)">
-          <textPath href="#ws-bottom" startOffset="50%" textAnchor="middle">
-            {date}
-          </textPath>
-        </text>
-        <g transform="translate(30 30)" stroke="none">
-          <IconPaws size={40} />
+      <g filter="url(#ws-ink)" fill="currentColor">
+        <circle cx="50" cy="50" r="44" fill="none" stroke="currentColor" strokeWidth="3.6" />
+        <g transform="translate(33 17) scale(1.42)">
+          <PawShape />
         </g>
+        <text x="50" y="72" textAnchor="middle" fontSize="14" letterSpacing="1" fontFamily="var(--font-editorial)">
+          {date}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+/** the stamp's face before it's pressed: inked all over, the paw left bare */
+function StampFace({ fill }: { fill: number }) {
+  const C = 2 * Math.PI * 47;
+  return (
+    <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden>
+      <defs>
+        <InkFilter id="sf-ink" seed={5} />
+        <mask id="sf-paw">
+          <rect width="100" height="100" fill="#fff" />
+          <g transform="translate(29 27) scale(1.75)" fill="#000">
+            <PawShape />
+          </g>
+        </mask>
+      </defs>
+      {/* the ink drawing round as you hold */}
+      <circle
+        cx="50"
+        cy="50"
+        r="47"
+        fill="none"
+        stroke={INK}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeDasharray={C}
+        strokeDashoffset={C * (1 - fill)}
+        transform="rotate(-90 50 50)"
+        opacity={fill > 0 ? 0.9 : 0}
+      />
+      <g filter="url(#sf-ink)">
+        <circle cx="50" cy="50" r="40" fill={INK} mask="url(#sf-paw)" />
       </g>
     </svg>
   );
@@ -85,14 +108,11 @@ export function HoldToReceive({
   disabled,
   onReceived,
   onHeldChange,
-  children,
 }: {
   disabled?: boolean;
   onReceived: () => void;
   /** for Sísí on the sheet's edge: eyes closed while held */
   onHeldChange?: (held: boolean) => void;
-  /** the words, written on the paper */
-  children: React.ReactNode;
 }) {
   const [fill, setFill] = useState(0); // 0 → 1
   const [hint, setHint] = useState(false);
@@ -103,7 +123,7 @@ export function HoldToReceive({
   const holding = useRef(false);
   const downAt = useRef(0);
   const level = useRef(0);
-  const [date] = useState(today);
+  const [date] = useState(stampDate);
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   useEffect(() => onHeldChange?.(held), [held, onHeldChange]);
@@ -148,90 +168,62 @@ export function HoldToReceive({
   };
 
   return (
-    <div className={`htr${done ? " is-done" : ""}${held ? " is-held" : ""}`}>
-      <div className="htr-paper ds-paper ds-deckle" style={{ "--fill": fill } as React.CSSProperties}>
-        <div className="htr-words">{children}</div>
-        <button
-          ref={btn}
-          type="button"
-          className="htr-place"
-          disabled={disabled}
-          aria-label={done ? `Received, ${date}` : "Hold to receive these words"}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture?.(e.pointerId);
+    <div className={`htr${done ? " is-done" : ""}`}>
+      <button
+        ref={btn}
+        type="button"
+        className="htr-place"
+        disabled={disabled}
+        aria-label={done ? "Received" : "Hold to receive these words"}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          start();
+        }}
+        onPointerUp={stop}
+        onPointerCancel={stop}
+        onContextMenu={(e) => e.preventDefault()}
+        onKeyDown={(e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
             start();
-          }}
-          onPointerUp={stop}
-          onPointerCancel={stop}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-              e.preventDefault();
-              start();
-            }
-          }}
-          onKeyUp={(e) => {
-            if (e.key === " " || e.key === "Enter") stop();
-          }}
-        >
-          {done ? (
-            <span className="htr-stamp">
-              <WalkStamp date={date} size={104} />
-            </span>
-          ) : (
-            <span className="htr-slot">
-              {/* today's place on the paper: a faint ring, the paw drawn lightly, ink rising */}
-              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden>
-                <defs>
-                  <clipPath id="htr-rise">
-                    <rect x="0" y={24 - 24 * fill} width="24" height={24 * fill} />
-                  </clipPath>
-                </defs>
-                <g className="htr-faint">
-                  <PawShape />
-                </g>
-                <g className="htr-ink" clipPath="url(#htr-rise)">
-                  <PawShape />
-                </g>
-              </svg>
-            </span>
-          )}
-        </button>
-        <span className="htr-label" aria-live="polite">
-          {done ? "Kept on today’s page" : hint ? "Keep holding the paw" : "Hold to receive"}
-        </span>
-      </div>
+          }
+        }}
+        onKeyUp={(e) => {
+          if (e.key === " " || e.key === "Enter") stop();
+        }}
+        style={{ "--fill": fill } as React.CSSProperties}
+      >
+        {done ? (
+          <span className="htr-print">
+            <WalkStamp date={date} size={108} />
+          </span>
+        ) : (
+          <span className="htr-face">
+            <StampFace fill={fill} />
+          </span>
+        )}
+      </button>
+      <span className="htr-label" aria-live="polite">
+        {done ? "I receive this." : hint ? "Keep holding" : "Hold to receive"}
+      </span>
       <style jsx>{`
         .htr {
-          position: relative;
-          width: 100%;
-        }
-        .htr-paper {
-          position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 18px 18px 14px;
-          box-shadow: 0 1px 2px rgba(61, 46, 37, 0.12), 0 8px 20px rgba(61, 46, 37, 0.1);
-          /* a little crooked; gives a touch under the hand as the ink rises */
-          transform: rotate(-0.8deg) translateY(calc(var(--fill) * 1.5px));
-          transition: transform 120ms ease;
-        }
-        .htr-words {
+          gap: 10px;
           width: 100%;
         }
         .htr-place {
-          position: relative;
           display: grid;
           place-items: center;
-          width: 104px;
-          height: 104px;
-          margin-top: 6px;
+          width: 108px;
+          height: 108px;
           padding: 0;
           border: 0;
+          border-radius: 50%;
           background: none;
           cursor: pointer;
-          color: var(--sisi-ink);
           touch-action: none;
           user-select: none;
           -webkit-user-select: none;
@@ -245,68 +237,51 @@ export function HoldToReceive({
         .htr-place:focus-visible {
           outline: 2px solid var(--ink-60);
           outline-offset: 2px;
-          border-radius: 50%;
         }
-        .htr-slot {
-          display: grid;
-          place-items: center;
-          width: 78px;
-          height: 78px;
-          border-radius: 50%;
-          border: 1.5px dashed rgba(61, 46, 37, 0.22);
-          transform: scale(calc(1 - var(--fill) * 0.05));
-        }
-        .htr-faint {
-          fill: none;
-          stroke: var(--sisi-ink);
-          stroke-width: 0.8;
-          opacity: 0.45;
-        }
-        .htr-ink {
-          fill: #9e4a42; /* the stamp's ink */
-        }
-        .htr-stamp {
+        .htr-face {
           display: block;
-          color: #9e4a42;
-          opacity: 0.95;
+          width: 100%;
+          height: 100%;
+          /* the stamp sinks a little under the hand */
+          transform: scale(calc(1 - var(--fill) * 0.07));
+          transition: transform 90ms ease;
+        }
+        .htr-print {
+          display: block;
+          color: ${INK};
           mix-blend-mode: multiply;
-          transform: rotate(-9deg);
+          transform: rotate(-7deg);
           animation: htr-press 460ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
         }
         @keyframes htr-press {
           0% {
             opacity: 0;
-            transform: rotate(-9deg) scale(1.35);
+            transform: rotate(-7deg) scale(1.3);
           }
           55% {
-            opacity: 0.95;
-            transform: rotate(-9deg) scale(0.95);
+            opacity: 1;
+            transform: rotate(-7deg) scale(0.96);
           }
           100% {
-            opacity: 0.95;
-            transform: rotate(-9deg) scale(1);
+            opacity: 1;
+            transform: rotate(-7deg) scale(1);
           }
-        }
-        .is-done .htr-paper {
-          transform: rotate(-0.8deg);
-          transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
         }
         .is-done .htr-place {
           cursor: default;
         }
         .htr-label {
-          font-family: var(--font-editorial);
-          font-size: var(--text-body);
-          color: var(--ink-60);
+          font-family: var(--font-ui);
+          font-size: 15px;
+          letter-spacing: 0.01em;
+          color: var(--sisi-ink);
           min-height: 1.4em;
         }
         @media (prefers-reduced-motion: reduce) {
-          .htr-paper,
-          .is-done .htr-paper {
-            transform: none;
+          .htr-face {
             transition: none;
           }
-          .htr-stamp {
+          .htr-print {
             animation: none;
           }
         }

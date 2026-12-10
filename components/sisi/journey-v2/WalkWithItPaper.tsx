@@ -78,14 +78,30 @@ export function WalkWithItPaper({
           font-size: var(--text-body); line-height: 1.4; color: var(--ink-60, rgba(0, 0, 0, 0.55));
         }
         .wwi-gap { height: 16px; }
+        /* Walk with it: the day, the words, a stamp */
+        .wwi-focus .scc-stage { left: 74%; width: clamp(120px, 34vw, 150px); }
+        .wwi-date { margin: 2px 0 0; text-align: center; font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink); }
+        .wwi-quote {
+          margin: 14px 0 0; text-align: center; font-family: var(--font-editorial); font-style: italic;
+          font-size: calc(var(--text-wish) * 1.12); line-height: 1.28; color: var(--sisi-ink); text-wrap: balance;
+        }
+        .wwi-edit {
+          display: block; margin: 12px 4px 0 auto; padding: 6px 0; background: none; border: 0; cursor: pointer;
+          font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink);
+          text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+        }
+        .wwi-edit:disabled { opacity: 0.4; }
+        .wwi-editing { margin-top: 14px; }
+        .wwi-stamp-row { margin: 26px 0 6px; }
         /* the words: the one big thing on the paper */
         .wwi-words {
           display: block; width: 100%; min-height: 0; resize: none; margin: 0; field-sizing: content;
-          padding: 6px 4px; border: 0; border-radius: 8px; background: transparent;
+          padding: 14px 14px; border: 1px solid transparent; border-radius: 14px; background: rgba(255, 252, 244, 0.55);
+          border-image: url("/assets/ui/sketch-box-thin-ink.svg") 24 / 24px / 0 stretch;
           font-family: var(--font-editorial); font-style: italic; font-size: var(--text-wish); line-height: 1.3;
           color: var(--sisi-ink); text-align: center; outline: none;
         }
-        .wwi-words:focus { background: rgba(61, 46, 37, 0.04); }
+
         .wwi-from { margin: 12px 2px 0; font-size: var(--text-meta); color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
         .wwi-from em { font-style: italic; }
         .wwi-help {
@@ -142,9 +158,11 @@ function Pane({ children, k }: { children: React.ReactNode; k: string }) {
 /* ① the words to walk with */
 function Affirm({ star, onBegin, onHeldChange }: { star: Star; onBegin: (a: string) => void; onHeldChange: (held: boolean) => void }) {
   const [text, setText] = useState(() => affirmationFor(star));
+  const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
   const [offer, setOffer] = useState<string | null>(null);
   const [stamped, setStamped] = useState(false);
+  const [day] = useState(() => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }));
   const changed = text.trim() !== star.wish.trim();
 
   const help = async () => {
@@ -162,44 +180,68 @@ function Affirm({ star, onBegin, onHeldChange }: { star: Star; onBegin: (a: stri
 
   return (
     <Pane k="affirm">
-      <p className="wwi-lead">Read it slowly.</p>
-      <p className="wwi-sub">Change any word that doesn’t feel like yours.</p>
-      <div className="wwi-gap" />
-      <HoldToReceive
-        disabled={!text.trim()}
-        onHeldChange={onHeldChange}
-        onReceived={() => {
-          setStamped(true);
-          // the stamp settles on the paper, then the walk
-          setTimeout(() => onBegin(text.trim()), 1400);
-        }}
-      >
-        <textarea className="wwi-words" rows={1} maxLength={160} value={text} readOnly={stamped} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
-      </HoldToReceive>
-      {changed && (
-        <p className="wwi-from">
-          from your wish · <em>“{star.wish.trim()}”</em>
-        </p>
+      <p className="wwi-date">{day}</p>
+      {editing ? (
+        <div className="wwi-editing">
+          <textarea
+            className="wwi-words"
+            rows={1}
+            maxLength={160}
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="The words you walk with"
+          />
+          {changed && (
+            <p className="wwi-from">
+              from your wish · <em>“{star.wish.trim()}”</em>
+            </p>
+          )}
+          {offer === null ? (
+            <button type="button" className="wwi-help" onClick={help} disabled={asking}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+                <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
+              </svg>
+              {asking ? "Sísí is thinking…" : "Help me say it"}
+            </button>
+          ) : offer ? (
+            <button
+              type="button"
+              className="wwi-suggest"
+              onClick={() => {
+                setText(offer);
+                setOffer(null);
+              }}
+            >
+              <small>Sísí would say</small>“{offer}”
+            </button>
+          ) : null}
+          <button type="button" className="wwi-edit" disabled={!text.trim()} onClick={() => setEditing(false)}>
+            Done
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="wwi-quote">‘{text.trim()}’</p>
+          {/* once stamped the words are kept: the link steps back, its space stays */}
+          <button type="button" className="wwi-edit" style={stamped ? { visibility: "hidden" } : undefined} onClick={() => setEditing(true)}>
+            Edit words
+          </button>
+        </>
       )}
-      {offer === null ? (
-        <button type="button" className="wwi-help" onClick={help} disabled={asking}>
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-            <path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" />
-          </svg>
-          {asking ? "Sísí is thinking…" : "Help me say it"}
-        </button>
-      ) : offer ? (
-        <button
-          type="button"
-          className="wwi-suggest"
-          onClick={() => {
-            setText(offer);
-            setOffer(null);
-          }}
-        >
-          <small>Sísí would say</small>“{offer}”
-        </button>
-      ) : null /* the words are already right: Sísí says nothing, the way on is below */}
+      {!editing && (
+        <div className="wwi-stamp-row">
+          <HoldToReceive
+            disabled={!text.trim()}
+            onHeldChange={onHeldChange}
+            onReceived={() => {
+              setStamped(true);
+              // the print settles, then the walk
+              setTimeout(() => onBegin(text.trim()), 1400);
+            }}
+          />
+        </div>
+      )}
     </Pane>
   );
 }
