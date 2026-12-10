@@ -574,6 +574,9 @@ html.tour-pencil .capture-fab, html.pencil-told .capture-fab { border-radius: 50
 }
 body:has(.jw-nav-scrim) .ds-nav-label { text-shadow: 0 1px 2px rgba(8, 22, 36, 0.8), 0 0 10px rgba(8, 22, 36, 0.6); }
 body:has(.jw-nav-scrim) .ds-nav-icon { filter: drop-shadow(0 1px 3px rgba(8, 22, 36, 0.7)); }
+/* Moments as a list: the tabs sit on paper, in ink — no shadow there */
+.mm-nav .ds-nav.is-ink .ds-nav-label { text-shadow: none; }
+.mm-nav .ds-nav.is-ink .ds-nav-icon { filter: none; }
 /* Bridge & Pond: the water's ripple and the bridge's breathing light on it */
 .jw-pond-water { animation: pondRipple 21s ease-in-out infinite; }
 @keyframes pondRipple { 0%, 100% { translate: 0 0; } 30% { translate: 1.5px 1px; } 65% { translate: -1px 0.5px; } }
