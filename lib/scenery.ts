@@ -127,8 +127,12 @@ export function routePosition(world: WorldId, groundDistance: number): number {
     cur = { world, saved: readRoute()[world] ?? 0, from: groundDistance, savedAt: Date.now() };
     if (typeof window !== "undefined") window.addEventListener("pagehide", persist, { once: true });
   }
-  // fold the distance walked since the last frame into the saved position
-  cur.saved += groundDistance - cur.from;
+  // fold the distance walked since the last frame into the saved position.
+  // Only real walking counts: when the world's clock is handed a new place
+  // (Moments ⇄ Journey hand-over, a fresh visit) the distance can jump back
+  // or leap ahead — that's not walking, so the road keeps where it was.
+  const step = groundDistance - cur.from;
+  if (step > 0 && step < 30 * BASE_GROUND_SPEED) cur.saved += step;
   cur.from = groundDistance;
   if (Date.now() - cur.savedAt > 3000) {
     cur.savedAt = Date.now();

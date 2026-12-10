@@ -98,6 +98,8 @@ type Props = {
    *   reflect    straight to "Reflect on today" (after walking with this Star)
    *   celebrate  a quiet "Your Star is here." right after creating it */
   initialMode?: StarEntry;
+  /** open straight onto this Star's journal (e.g. "walked": today's paw on the calendar) */
+  initialJournal?: JournalKind;
   /** "Walk with it": carry this wish down into the Journey */
   onWalkWith?: (star: Star) => void;
   /** "Return to Journey" */
@@ -228,6 +230,7 @@ export function StarMemoryCard({
   onDirty,
   onEntrySaved,
   initialMode = "journey",
+  initialJournal,
   onWalkWith,
   onReturnToJourney,
   onTalk,
@@ -270,7 +273,7 @@ export function StarMemoryCard({
   /** the latest words left on this wish (a moment, a sign, a step, or what was pictured) */
   const latestWords = signs?.find((x) => !!x.text?.trim()) ?? null;
   /** the journal of this wish (null: closed), opened on one kind */
-  const [journal, setJournal] = useState<JournalKind | null>(null);
+  const [journal, setJournal] = useState<JournalKind | null>(initialJournal ?? null);
   /** 0 → 1: how much brighter the Star has grown (the same as in the sky) */
   const glow = careGlow(care);
   const cardRef = useRef<HTMLDivElement>(null);

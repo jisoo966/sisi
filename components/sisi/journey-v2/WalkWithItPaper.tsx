@@ -35,6 +35,8 @@ export function WalkWithItPaper({
   star,
   onClose,
   onBegin,
+  onReceived,
+  onSeeCalendar,
   onStep,
   onPostcard,
 }: {
@@ -42,8 +44,12 @@ export function WalkWithItPaper({
   mode: Mode;
   star: Star | null;
   onClose: () => void;
-  /** ① kept: the words to walk with */
+  /** ① stamped: the words are kept, today counts as walked */
+  onReceived: (affirmation: string) => void;
+  /** ① after the stamp: "Let’s walk" */
   onBegin: (affirmation: string) => void;
+  /** ① after the stamp: see today's paw on the wish's calendar */
+  onSeeCalendar: () => void;
   /** ③ chosen (or null: not today) */
   onStep: (step: string | null) => void;
   /** ④ "Keep a postcard" (false: not now) */
@@ -64,7 +70,7 @@ export function WalkWithItPaper({
       className="wwi-focus"
       decoration={mode === "affirm" ? <SisiChatCharacter expression={held ? "comfort" : "listening"} /> : undefined}
     >
-      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} onHeldChange={setHeld} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
+      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} onReceived={onReceived} onSeeCalendar={onSeeCalendar} onHeldChange={setHeld} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
       <style jsx global>{`
         .wwi-body { padding-bottom: 4px; }
         /* one order on every paper: the title above (FocusPaper) → Sísí's ask
@@ -93,6 +99,13 @@ export function WalkWithItPaper({
         .wwi-edit:disabled { opacity: 0.4; }
         .wwi-editing { margin-top: 14px; }
         .wwi-stamp-row { margin: 26px 0 6px; }
+        .wwi-after { display: grid; gap: 6px; justify-items: center; margin-top: 22px; }
+        .wwi-after .ds-btn { width: 100%; }
+        .wwi-calendar {
+          padding: 8px 4px; background: none; border: 0; cursor: pointer;
+          font-family: var(--font-ui); font-size: 14px; color: var(--ink-60);
+          text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+        }
         /* the words: the one big thing on the paper */
         .wwi-words {
           display: block; width: 100%; min-height: 0; resize: none; margin: 0; field-sizing: content;
@@ -156,7 +169,19 @@ function Pane({ children, k }: { children: React.ReactNode; k: string }) {
 }
 
 /* ① the words to walk with */
-function Affirm({ star, onBegin, onHeldChange }: { star: Star; onBegin: (a: string) => void; onHeldChange: (held: boolean) => void }) {
+function Affirm({
+  star,
+  onBegin,
+  onReceived,
+  onSeeCalendar,
+  onHeldChange,
+}: {
+  star: Star;
+  onBegin: (a: string) => void;
+  onReceived: (a: string) => void;
+  onSeeCalendar: () => void;
+  onHeldChange: (held: boolean) => void;
+}) {
   const [text, setText] = useState(() => affirmationFor(star));
   const [editing, setEditing] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -236,10 +261,20 @@ function Affirm({ star, onBegin, onHeldChange }: { star: Star; onBegin: (a: stri
             onHeldChange={onHeldChange}
             onReceived={() => {
               setStamped(true);
-              // the print settles, then the walk
-              setTimeout(() => onBegin(text.trim()), 1400);
+              onReceived(text.trim());
             }}
           />
+          {/* no hurry: the print stays; walk on when you're ready */}
+          {stamped && (
+            <motion.div className="wwi-after" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.7, duration: 0.4 } }}>
+              <button type="button" className="ds-btn ds-btn--primary" onClick={() => onBegin(text.trim())}>
+                Let’s walk
+              </button>
+              <button type="button" className="wwi-calendar" onClick={onSeeCalendar}>
+                See today on its calendar
+              </button>
+            </motion.div>
+          )}
         </div>
       )}
     </Pane>

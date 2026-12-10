@@ -957,14 +957,32 @@ export default function JourneyPage() {
     setWwiStar(s);
     setWwi("affirm");
   };
+  // the stamp: the words are kept and today counts as walked with it
+  const receiveToday = (words: string) => {
+    const s = wwiStar;
+    if (!s) return;
+    setAffirmation(s.id, words);
+    markToday({ read: true, starId: s.id });
+    logActivity(s.id, "walk");
+  };
   const beginTodayWalk = (words: string) => {
     const s = wwiStar;
     setWwi(null);
     if (!s) return;
-    setAffirmation(s.id, words);
-    markToday({ read: true, starId: s.id });
+    receiveToday(words);
     claimed.current = true;
     startWalkWith(s);
+  };
+  // "See today on its calendar": up to the Stars, this wish's walked days
+  const [openJournal, setOpenJournal] = useState<"walked" | null>(null);
+  const seeTodayOnCalendar = () => {
+    const s = wwiStar;
+    setWwi(null);
+    if (!s) return;
+    setOpenJournal("walked");
+    setArriveStarId(s.id);
+    ascentOptions.quickNext = true;
+    setTimeout(() => goToStars(), 380);
   };
   // ③ the small step (kept on the wish, as a small step), then ④ maybe a postcard
   const chooseStep = (step: string | null) => {
@@ -1686,9 +1704,11 @@ export default function JourneyPage() {
               anchor={openStar.at}
               placeholder={openStar.star.id === PLACEHOLDER_STAR.id}
               initialMode={starMode}
+              initialJournal={openJournal ?? undefined}
               onClose={() => {
                 setOpenStar(null);
                 setStarMode("journey");
+                setOpenJournal(null);
               }}
               onWalkWith={(s) => {
                 setStarMode("journey");
@@ -2123,6 +2143,8 @@ export default function JourneyPage() {
             if (was === "step") setWalkLine("kept"); // put away after the walk: still kept
           }}
           onBegin={beginTodayWalk}
+          onReceived={receiveToday}
+          onSeeCalendar={seeTodayOnCalendar}
           onStep={chooseStep}
           onPostcard={choosePostcard}
         />
