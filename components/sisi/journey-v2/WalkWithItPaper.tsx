@@ -11,8 +11,8 @@ import { HoldToReceive } from "@/components/sisi/journey-v2/HoldToReceive";
  * WalkWithItPaper — the two papers of "Walk with it" (the home's one action).
  *
  *   affirm   ① read the wish as words you walk with; change any word that
- *            isn't yours (Sísí can help phrase it) → hold the paw to receive
- *            them (a paw stamp stays on the paper) → the walk
+ *            isn't yours (Sísí can help phrase it) → hold the paw on the
+ *            words' paper (Sísí peeks over it) → a stamp stays → the walk
  *   step     ③ after the walk: one small thing you could do toward it today
  *            (three of Sísí's, or your own; "Not today" is always fine)
  *            ④ then, if you like, keep this moment as a postcard
@@ -77,13 +77,12 @@ export function WalkWithItPaper({
         /* the words: the one big thing on the paper */
         .wwi-words {
           display: block; width: 100%; min-height: 0; resize: none; margin: 0; field-sizing: content;
-          padding: 18px 16px; border: 1px solid transparent; border-radius: 16px; background: rgba(255, 252, 244, 0.55);
-          border-image: url("/assets/ui/sketch-box-thin-soft.svg") 24 / 24px / 0 stretch;
+          padding: 6px 4px; border: 0; border-radius: 8px; background: transparent;
           font-family: var(--font-editorial); font-style: italic; font-size: var(--text-wish); line-height: 1.3;
           color: var(--sisi-ink); text-align: center; outline: none;
         }
-        .wwi-words:focus { border-image-source: url("/assets/ui/sketch-box-thin-ink.svg"); }
-        .wwi-from { margin: 8px 2px 0; font-size: var(--text-meta); color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
+        .wwi-words:focus { background: rgba(61, 46, 37, 0.04); }
+        .wwi-from { margin: 12px 2px 0; font-size: var(--text-meta); color: var(--ink-60, rgba(0, 0, 0, 0.55)); text-align: left; }
         .wwi-from em { font-style: italic; }
         .wwi-help {
           display: inline-flex; align-items: center; gap: 5px; margin: 10px 0 0 2px; padding: 6px 0;
@@ -99,8 +98,6 @@ export function WalkWithItPaper({
         }
         .wwi-suggest small { display: block; font-style: normal; font-size: var(--text-meta); color: var(--ink-60); margin-bottom: 2px; }
         .wwi-actions { margin-top: 22px; display: grid; gap: 4px; justify-items: center; }
-        .wwi-actions--hold { margin-top: 18px; }
-        .wwi-words-wrap { position: relative; }
         .wwi-actions .ds-btn { width: 100%; }
         /* small steps: a quiet list, one picked */
         .wwi-choices { display: flex; flex-direction: column; gap: 8px; }
@@ -164,9 +161,16 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
       <p className="wwi-lead">Read it slowly.</p>
       <p className="wwi-sub">Change any word that doesn’t feel like yours.</p>
       <div className="wwi-gap" />
-      <div className="wwi-words-wrap">
+      <HoldToReceive
+        disabled={!text.trim()}
+        onReceived={() => {
+          setStamped(true);
+          // the stamp settles on the paper, then the walk
+          setTimeout(() => onBegin(text.trim()), 1400);
+        }}
+      >
         <textarea className="wwi-words" rows={1} maxLength={160} value={text} readOnly={stamped} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
-      </div>
+      </HoldToReceive>
       {changed && (
         <p className="wwi-from">
           from your wish · <em>“{star.wish.trim()}”</em>
@@ -191,16 +195,6 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
           <small>Sísí would say</small>“{offer}”
         </button>
       ) : null /* the words are already right: Sísí says nothing, the way on is below */}
-      <div className="wwi-actions wwi-actions--hold">
-        <HoldToReceive
-          disabled={!text.trim()}
-          onReceived={() => {
-            setStamped(true);
-            // the stamp settles on the paper, then the walk
-            setTimeout(() => onBegin(text.trim()), 1400);
-          }}
-        />
-      </div>
     </Pane>
   );
 }

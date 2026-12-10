@@ -6,13 +6,15 @@ import { SisiChatCharacter } from "@/components/sisi/journey-v2/SisiChatCharacte
 import { haptic } from "@/lib/haptics";
 
 /**
- * HoldToReceive — the words are received with a stamp, on a little paper.
+ * HoldToReceive — the words sit on a little paper; Sísí peeks over its top
+ * edge, paws on the paper. Below the words, today's stamp place.
  *
- *              (Sísí peeks over the paper, paws on its edge)
+ *                 (Sísí, paws on the edge)
  *        ┌───────────────────────────────┐
- *        │        ◌  today's slot  ◌      │   press and hold the paper:
- *        └───────────────────────────────┘   Sísí closes her eyes, ink rises
- *                 Hold to receive             in the paws (~0.9 s)
+ *        │   I am loved, and I love freely. │
+ *        │              ◌                 │   press and hold the paw:
+ *        │        Hold to receive         │   Sísí closes her eyes, ink
+ *        └───────────────────────────────┘   rises in the paw (~0.9 s)
  *
  * When full: one light vibration (Android; elsewhere the paper settles), a
  * rubber stamp lands in the slot — "walked with sísí", today's date and the
@@ -80,7 +82,16 @@ export function WalkStamp({ date, size = 96 }: { date: string; size?: number }) 
   );
 }
 
-export function HoldToReceive({ disabled, onReceived }: { disabled?: boolean; onReceived: () => void }) {
+export function HoldToReceive({
+  disabled,
+  onReceived,
+  children,
+}: {
+  disabled?: boolean;
+  onReceived: () => void;
+  /** the words, written on the paper */
+  children: React.ReactNode;
+}) {
   const [fill, setFill] = useState(0); // 0 → 1
   const [hint, setHint] = useState(false);
   const [done, setDone] = useState(false);
@@ -139,89 +150,100 @@ export function HoldToReceive({ disabled, onReceived }: { disabled?: boolean; on
         {/* paws on the paper's edge; eyes closed while you hold */}
         <SisiChatCharacter expression={held ? "comfort" : "listening"} />
       </div>
-      <button
-        ref={btn}
-        type="button"
-        className="htr-card ds-paper ds-deckle"
-        disabled={disabled}
-        aria-label={done ? `Received, ${date}` : "Hold to receive these words"}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          start();
-        }}
-        onPointerUp={stop}
-        onPointerCancel={stop}
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
-            e.preventDefault();
+      <div className="htr-paper ds-paper ds-deckle" style={{ "--fill": fill } as React.CSSProperties}>
+        <div className="htr-words">{children}</div>
+        <button
+          ref={btn}
+          type="button"
+          className="htr-place"
+          disabled={disabled}
+          aria-label={done ? `Received, ${date}` : "Hold to receive these words"}
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
             start();
-          }
-        }}
-        onKeyUp={(e) => {
-          if (e.key === " " || e.key === "Enter") stop();
-        }}
-        style={{ "--fill": fill } as React.CSSProperties}
-      >
-        {done ? (
-          <span className="htr-stamp">
-            <WalkStamp date={date} size={112} />
-          </span>
-        ) : (
-          <span className="htr-slot">
-            {/* today's place on the paper: a faint ring, the paws drawn lightly, ink rising */}
-            <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden>
-              <defs>
-                <clipPath id="htr-rise">
-                  <rect x="0" y={24 - 24 * fill} width="24" height={24 * fill} />
-                </clipPath>
-              </defs>
-              <g className="htr-faint">
-                <PawShape />
-              </g>
-              <g className="htr-ink" clipPath="url(#htr-rise)">
-                <PawShape />
-              </g>
-            </svg>
-          </span>
-        )}
-      </button>
-      <span className="htr-label" aria-live="polite">
-        {done ? "Kept on today’s page" : hint ? "Keep holding the paper" : "Hold to receive"}
-      </span>
+          }}
+          onPointerUp={stop}
+          onPointerCancel={stop}
+          onContextMenu={(e) => e.preventDefault()}
+          onKeyDown={(e) => {
+            if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+              e.preventDefault();
+              start();
+            }
+          }}
+          onKeyUp={(e) => {
+            if (e.key === " " || e.key === "Enter") stop();
+          }}
+        >
+          {done ? (
+            <span className="htr-stamp">
+              <WalkStamp date={date} size={104} />
+            </span>
+          ) : (
+            <span className="htr-slot">
+              {/* today's place on the paper: a faint ring, the paw drawn lightly, ink rising */}
+              <svg viewBox="0 0 24 24" width="34" height="34" aria-hidden>
+                <defs>
+                  <clipPath id="htr-rise">
+                    <rect x="0" y={24 - 24 * fill} width="24" height={24 * fill} />
+                  </clipPath>
+                </defs>
+                <g className="htr-faint">
+                  <PawShape />
+                </g>
+                <g className="htr-ink" clipPath="url(#htr-rise)">
+                  <PawShape />
+                </g>
+              </svg>
+            </span>
+          )}
+        </button>
+        <span className="htr-label" aria-live="polite">
+          {done ? "Kept on today’s page" : hint ? "Keep holding the paw" : "Hold to receive"}
+        </span>
+      </div>
       <style jsx>{`
         .htr {
           position: relative;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 8px;
           width: 100%;
-          padding-top: 70px; /* room for Sísí above the paper */
+          padding-top: 62px; /* room for Sísí above the paper */
         }
         .htr-sisi {
           position: absolute;
           left: 50%;
-          top: 70px;
+          top: 62px;
           width: 0;
           height: 0;
           z-index: 2;
           pointer-events: none;
         }
         .htr-sisi :global(.scc-stage) {
-          width: 118px;
+          width: 112px;
         }
-        .htr-card {
+        .htr-paper {
+          position: relative;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          padding: 30px 18px 14px;
+          box-shadow: 0 1px 2px rgba(61, 46, 37, 0.12), 0 8px 20px rgba(61, 46, 37, 0.1);
+          /* a little crooked; gives a touch under the hand as the ink rises */
+          transform: rotate(-0.8deg) translateY(calc(var(--fill) * 1.5px));
+          transition: transform 120ms ease;
+        }
+        .htr-words {
+          width: 100%;
+        }
+        .htr-place {
           position: relative;
           display: grid;
           place-items: center;
-          width: min(100%, 250px);
-          height: 136px;
+          width: 104px;
+          height: 104px;
+          margin-top: 6px;
           padding: 0;
           border: 0;
-          /* a whiter card laid on the sheet, a little crooked */
-          background: #fffaf1 !important;
-          box-shadow: 0 1px 2px rgba(61, 46, 37, 0.12), 0 8px 20px rgba(61, 46, 37, 0.1);
+          background: none;
           cursor: pointer;
           color: var(--sisi-ink);
           touch-action: none;
@@ -229,25 +251,24 @@ export function HoldToReceive({ disabled, onReceived }: { disabled?: boolean; on
           -webkit-user-select: none;
           -webkit-touch-callout: none;
           -webkit-tap-highlight-color: transparent;
-          /* the paper gives a little under the hand as the ink rises */
-          transform: rotate(-1.2deg) translateY(calc(var(--fill) * 2px)) scale(calc(1 - var(--fill) * 0.025));
-          transition: transform 120ms ease;
         }
-        .htr-card:disabled {
+        .htr-place:disabled {
           opacity: 0.45;
           cursor: default;
         }
-        .htr-card:focus-visible {
+        .htr-place:focus-visible {
           outline: 2px solid var(--ink-60);
-          outline-offset: 3px;
+          outline-offset: 2px;
+          border-radius: 50%;
         }
         .htr-slot {
           display: grid;
           place-items: center;
-          width: 96px;
-          height: 96px;
+          width: 78px;
+          height: 78px;
           border-radius: 50%;
           border: 1.5px dashed rgba(61, 46, 37, 0.22);
+          transform: scale(calc(1 - var(--fill) * 0.05));
         }
         .htr-faint {
           fill: none;
@@ -280,9 +301,11 @@ export function HoldToReceive({ disabled, onReceived }: { disabled?: boolean; on
             transform: rotate(-9deg) scale(1);
           }
         }
-        .is-done .htr-card {
-          transform: rotate(-1.2deg);
+        .is-done .htr-paper {
+          transform: rotate(-0.8deg);
           transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .is-done .htr-place {
           cursor: default;
         }
         .htr-label {
@@ -292,7 +315,8 @@ export function HoldToReceive({ disabled, onReceived }: { disabled?: boolean; on
           min-height: 1.4em;
         }
         @media (prefers-reduced-motion: reduce) {
-          .htr-card {
+          .htr-paper,
+          .is-done .htr-paper {
             transform: none;
             transition: none;
           }
