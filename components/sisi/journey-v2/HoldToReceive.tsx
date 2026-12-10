@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { IconPaws } from "@/components/ds";
-import { SisiChatCharacter } from "@/components/sisi/journey-v2/SisiChatCharacter";
 import { haptic } from "@/lib/haptics";
 
 /**
- * HoldToReceive — the words sit on a little paper; Sísí peeks over its top
- * edge, paws on the paper. Below the words, today's stamp place.
+ * HoldToReceive — the words sit on a little paper; below them, today's stamp
+ * place. (Sísí peeks over the sheet's top edge — the parent draws her, and
+ * closes her eyes while onHeldChange says you're holding.)
  *
- *                 (Sísí, paws on the edge)
  *        ┌───────────────────────────────┐
  *        │   I am loved, and I love freely. │
  *        │              ◌                 │   press and hold the paw:
@@ -85,10 +84,13 @@ export function WalkStamp({ date, size = 96 }: { date: string; size?: number }) 
 export function HoldToReceive({
   disabled,
   onReceived,
+  onHeldChange,
   children,
 }: {
   disabled?: boolean;
   onReceived: () => void;
+  /** for Sísí on the sheet's edge: eyes closed while held */
+  onHeldChange?: (held: boolean) => void;
   /** the words, written on the paper */
   children: React.ReactNode;
 }) {
@@ -104,6 +106,7 @@ export function HoldToReceive({
   const [date] = useState(today);
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => onHeldChange?.(held), [held, onHeldChange]);
 
   const run = () => {
     cancelAnimationFrame(raf.current);
@@ -146,10 +149,6 @@ export function HoldToReceive({
 
   return (
     <div className={`htr${done ? " is-done" : ""}${held ? " is-held" : ""}`}>
-      <div className="htr-sisi" aria-hidden>
-        {/* paws on the paper's edge; eyes closed while you hold */}
-        <SisiChatCharacter expression={held ? "comfort" : "listening"} />
-      </div>
       <div className="htr-paper ds-paper ds-deckle" style={{ "--fill": fill } as React.CSSProperties}>
         <div className="htr-words">{children}</div>
         <button
@@ -206,26 +205,13 @@ export function HoldToReceive({
         .htr {
           position: relative;
           width: 100%;
-          padding-top: 62px; /* room for Sísí above the paper */
-        }
-        .htr-sisi {
-          position: absolute;
-          left: 50%;
-          top: 62px;
-          width: 0;
-          height: 0;
-          z-index: 2;
-          pointer-events: none;
-        }
-        .htr-sisi :global(.scc-stage) {
-          width: 112px;
         }
         .htr-paper {
           position: relative;
           display: flex;
           flex-direction: column;
           align-items: center;
-          padding: 30px 18px 14px;
+          padding: 18px 18px 14px;
           box-shadow: 0 1px 2px rgba(61, 46, 37, 0.12), 0 8px 20px rgba(61, 46, 37, 0.1);
           /* a little crooked; gives a touch under the hand as the ink rises */
           transform: rotate(-0.8deg) translateY(calc(var(--fill) * 1.5px));

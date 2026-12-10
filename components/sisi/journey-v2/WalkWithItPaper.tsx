@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { SisiChatCharacter } from "@/components/sisi/journey-v2/SisiChatCharacter";
 import { FocusPaper } from "@/components/ds";
 import type { Star } from "@/lib/myStars";
 import { affirmationFor } from "@/lib/today";
@@ -49,6 +50,8 @@ export function WalkWithItPaper({
   onPostcard: (keep: boolean) => void;
 }) {
   const [stage, setStage] = useState<"choose" | "postcard">("choose");
+  // Sísí on the sheet's top edge: listening; eyes closed while you hold the paw
+  const [held, setHeld] = useState(false);
   useEffect(() => {
     if (open) setStage("choose");
   }, [open, mode]);
@@ -59,8 +62,9 @@ export function WalkWithItPaper({
       title={mode === "affirm" ? "Walk with it" : stage === "postcard" ? "A postcard" : "A small step"}
       titleId="wwi-title"
       className="wwi-focus"
+      decoration={mode === "affirm" ? <SisiChatCharacter expression={held ? "comfort" : "listening"} /> : undefined}
     >
-      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
+      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} onHeldChange={setHeld} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
       <style jsx global>{`
         .wwi-body { padding-bottom: 4px; }
         /* one order on every paper: the title above (FocusPaper) → Sísí's ask
@@ -136,7 +140,7 @@ function Pane({ children, k }: { children: React.ReactNode; k: string }) {
 }
 
 /* ① the words to walk with */
-function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void }) {
+function Affirm({ star, onBegin, onHeldChange }: { star: Star; onBegin: (a: string) => void; onHeldChange: (held: boolean) => void }) {
   const [text, setText] = useState(() => affirmationFor(star));
   const [asking, setAsking] = useState(false);
   const [offer, setOffer] = useState<string | null>(null);
@@ -163,6 +167,7 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
       <div className="wwi-gap" />
       <HoldToReceive
         disabled={!text.trim()}
+        onHeldChange={onHeldChange}
         onReceived={() => {
           setStamped(true);
           // the stamp settles on the paper, then the walk
