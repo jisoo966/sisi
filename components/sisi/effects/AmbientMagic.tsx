@@ -10,16 +10,16 @@ import { bigEffectPlaying, emitFx, prefersReducedMotion, type AmbientKind } from
  * unobstructed. The EffectsHost chooses a point inside the allowed sky /
  * ground zones (never near Sísí's face, the navigation, a paper or the
  * viewport edges) and draws it in the effects layer.
+ * Evening only: a gold glint in the open daytime sky read as a signal
+ * (Starlight, a notification), so daylight has none.
  * Skipped entirely with reduced motion.
  */
 
-function pick(evening: boolean): AmbientKind {
+function pick(): AmbientKind {
   const r = Math.random();
   // (no petals: a petal crossing the open sky with nothing to fall from reads as a stray)
   // fireflies, drifting dust and shooting stars belong to the evening
-  if (evening) return r < 0.04 ? "shooting" : r < 0.6 ? "firefly" : r < 0.82 ? "dust" : "grass";
-  // daylight: only the glint on the grass (a drifting glow dot reads as a smudge)
-  return "grass";
+  return r < 0.04 ? "shooting" : r < 0.6 ? "firefly" : r < 0.82 ? "dust" : "grass";
 }
 
 export function AmbientMagic({ enabled, evening = false }: { enabled: boolean; evening?: boolean }) {
@@ -27,7 +27,7 @@ export function AmbientMagic({ enabled, evening = false }: { enabled: boolean; e
   on.current = enabled;
 
   useEffect(() => {
-    if (!enabled || prefersReducedMotion()) return;
+    if (!enabled || !evening || prefersReducedMotion()) return;
     let t: ReturnType<typeof setTimeout>;
     const schedule = () => {
       t = setTimeout(fire, 20000 + Math.random() * 20000);
@@ -37,7 +37,7 @@ export function AmbientMagic({ enabled, evening = false }: { enabled: boolean; e
         t = setTimeout(fire, 6000); // try again a little later
         return;
       }
-      emitFx({ kind: "ambient", variant: pick(evening) });
+      emitFx({ kind: "ambient", variant: pick() });
       schedule();
     };
     schedule();
