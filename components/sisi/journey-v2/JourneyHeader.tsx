@@ -121,7 +121,7 @@ export function JourneyHeader({
         .map-icon { position: relative; display: inline-flex; }
         /* new Starlight to spend: one small gold dot, like a notification */
         .starlight-dot {
-          position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 9999px;
+          position: absolute; top: -4px; right: -8px; width: 8px; height: 8px; border-radius: 9999px;
           background: #f6c64e; box-shadow: 0 0 6px rgba(246, 198, 78, 0.75);
           pointer-events: none; animation: starlight-dot-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
         }
