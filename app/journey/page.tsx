@@ -1855,17 +1855,9 @@ export default function JourneyPage() {
               ? {
                   // the home's one invitation: the words you walk with today
                   key: `today-${featuredStar.id}`,
-                  kicker: `${tod?.greeting ?? "Hello"}${name ? `, ${name}` : ""}. Today we walk with`,
-                  text: (
-                    <>
-                      <em className="today-words">“{asSentence(affirmationFor(featuredStar)).replace(/[.]$/, "")}.”</em>
-                      <span className="today-checks" aria-label="Today">
-                        <span className={today.read ? "is-done" : ""}>{today.read ? "✓" : "○"} read</span>
-                        <span className={today.step ? "is-done" : ""}>{today.step ? "✓" : "○"} small step</span>
-                        <span className={today.postcard ? "is-done" : ""}>{today.postcard ? "✓" : "○"} postcard</span>
-                      </span>
-                    </>
-                  ),
+                  // a short hello above, today's words as the one big thing
+                  kicker: `${tod?.greeting ?? "Hello"}${name ? `, ${name}` : ""}`,
+                  text: <em className="today-words">“{asSentence(affirmationFor(featuredStar)).replace(/[.]$/, "")}.”</em>,
                   actions: [
                     { label: "Walk with it", act: () => openTodayWalk(featuredStar) },
                     { label: "Later", quiet: true, act: () => setTodayLater(true) },

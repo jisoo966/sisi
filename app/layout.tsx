@@ -57,7 +57,13 @@ export const metadata: Metadata = {
     title: "sísí",
     description: "a quiet walk with your inner companion.",
     siteName: "sísí",
-    images: ["/icons/icon-512.png?v=2"],
+    images: [{ url: "/og-image.png?v=1", width: 1200, height: 630, alt: "Sísí walking under a bright star — manifest with Sísí" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "sísí",
+    description: "a quiet walk with your inner companion.",
+    images: ["/og-image.png?v=1"],
   },
   icons: {
     icon: [
