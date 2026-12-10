@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { IconButton, IconMenu, IconScenery } from "@/components/ds";
 import { markHint } from "@/lib/hints";
+import { clearStarlightNew, useStarlightNew } from "@/lib/starlightNew";
 
 /**
  * JourneyHeader — minimal, quiet header per mockup "Quiet main journey".
@@ -43,6 +44,8 @@ export function JourneyHeader({
   onCameraClick,
   onSatchelClick,
 }: Props) {
+  // new Starlight since the Map was last opened: a small gold dot on Customize
+  const fresh = useStarlightNew();
 
   return (
     <motion.header
@@ -74,12 +77,16 @@ export function JourneyHeader({
               className="satchel-btn"
               onClick={() => {
                 markHint("customize");
+                clearStarlightNew();
                 onSatchelClick();
               }}
             >
               {/* customizing the walk: the scenery mark, its name beneath */}
               <span className="map-mark">
-                <IconScenery size={24} />
+                <span className="map-icon">
+                  <IconScenery size={24} />
+                  {fresh && <span className="starlight-dot" aria-hidden />}
+                </span>
                 <span className="map-word">Customize</span>
               </span>
             </IconButton>
@@ -111,6 +118,15 @@ export function JourneyHeader({
         .menu-wrap { position: relative; display: inline-flex; }
         .map-mark { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 6px; }
         .tool-wrap { margin-right: 8px; }
+        .map-icon { position: relative; display: inline-flex; }
+        /* new Starlight to spend: one small gold dot, like a notification */
+        .starlight-dot {
+          position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 9999px;
+          background: #f6c64e; box-shadow: 0 0 6px rgba(246, 198, 78, 0.75);
+          pointer-events: none; animation: starlight-dot-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+        }
+        @keyframes starlight-dot-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .starlight-dot { animation: none; } }
         .map-word { font-family: var(--font-editorial); font-size: 11px; line-height: 1; letter-spacing: 0.02em; }
         .nudge-dot {
           position: absolute; top: 10px; right: 10px; width: 6px; height: 6px; border-radius: 9999px;

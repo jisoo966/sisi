@@ -4,6 +4,7 @@ import { fxAnchorRef } from "@/lib/fxAnchors";
 import { softGlint } from "@/lib/fx";
 import { haptic } from "@/lib/haptics";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { clearStarlightNew } from "@/lib/starlightNew";
 import { WORLDS, equipWorld, useEquippedWorld } from "@/lib/worlds";
 import type { WorldId } from "@/lib/starlight";
 import { routeAhead } from "@/lib/journeyRoute";
@@ -90,6 +91,10 @@ export function SatchelDrawer({
   onEquip?: (equipped: unknown) => void;
 }) {
   const { balance, owned, ready } = useShop();
+  // opening the Map (from Customize or the route line) is "seen": the gold dot goes
+  useEffect(() => {
+    if (open) clearStarlightNew();
+  }, [open]);
   const { saved } = useLooks();
   const equipped = useEquippedWorld();
   const rowRef = useRef<HTMLUListElement>(null);
