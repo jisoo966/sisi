@@ -10,7 +10,7 @@ import { affirmationFor } from "@/lib/today";
  * WalkWithItPaper — the two papers of "Walk with it" (the home's one action).
  *
  *   affirm   ① read the wish as words you walk with; change any word that
- *            isn't yours (Sísí can help phrase it) → "This is mine" → the walk
+ *            isn't yours (Sísí can help phrase it) → "I receive this" → the walk
  *   step     ③ after the walk: one small thing you could do toward it today
  *            (three of Sísí's, or your own; "Not today" is always fine)
  *            ④ then, if you like, keep this moment as a postcard
@@ -183,12 +183,10 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
         >
           <small>Sísí would say</small>“{offer}”
         </button>
-      ) : (
-        <p className="wwi-from">It already sounds like you.</p>
-      )}
+      ) : null /* the words are already right: Sísí says nothing, the way on is below */}
       <div className="wwi-actions">
         <button type="button" className="ds-btn ds-btn--primary" disabled={!text.trim()} onClick={() => onBegin(text.trim())}>
-          This is mine
+          I receive this
         </button>
       </div>
     </Pane>
