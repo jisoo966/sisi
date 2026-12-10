@@ -5,12 +5,14 @@ import { useEffect, useState } from "react";
 import { FocusPaper } from "@/components/ds";
 import type { Star } from "@/lib/myStars";
 import { affirmationFor } from "@/lib/today";
+import { HoldToReceive, PawShape } from "@/components/sisi/journey-v2/HoldToReceive";
 
 /**
  * WalkWithItPaper — the two papers of "Walk with it" (the home's one action).
  *
  *   affirm   ① read the wish as words you walk with; change any word that
- *            isn't yours (Sísí can help phrase it) → "I receive this" → the walk
+ *            isn't yours (Sísí can help phrase it) → hold the paw to receive
+ *            them (a paw stamp stays on the paper) → the walk
  *   step     ③ after the walk: one small thing you could do toward it today
  *            (three of Sísí's, or your own; "Not today" is always fine)
  *            ④ then, if you like, keep this moment as a postcard
@@ -97,6 +99,19 @@ export function WalkWithItPaper({
         }
         .wwi-suggest small { display: block; font-style: normal; font-size: var(--text-meta); color: var(--ink-60); margin-bottom: 2px; }
         .wwi-actions { margin-top: 22px; display: grid; gap: 4px; justify-items: center; }
+        .wwi-actions--hold { margin-top: 18px; }
+        .wwi-words-wrap { position: relative; }
+        /* the stamp: pressed into the paper's corner, a crayon paw in ink */
+        .wwi-stamp {
+          position: absolute; right: 10px; bottom: -12px; fill: var(--sisi-ink); opacity: 0.82;
+          transform: rotate(-14deg); animation: wwi-stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+        }
+        @keyframes wwi-stamp {
+          0% { opacity: 0; transform: rotate(-14deg) scale(1.5); }
+          60% { opacity: 0.9; transform: rotate(-14deg) scale(0.94); }
+          100% { opacity: 0.82; transform: rotate(-14deg) scale(1); }
+        }
+        @media (prefers-reduced-motion: reduce) { .wwi-stamp { animation: none; } }
         .wwi-actions .ds-btn { width: 100%; }
         /* small steps: a quiet list, one picked */
         .wwi-choices { display: flex; flex-direction: column; gap: 8px; }
@@ -139,6 +154,7 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
   const [text, setText] = useState(() => affirmationFor(star));
   const [asking, setAsking] = useState(false);
   const [offer, setOffer] = useState<string | null>(null);
+  const [stamped, setStamped] = useState(false);
   const changed = text.trim() !== star.wish.trim();
 
   const help = async () => {
@@ -159,7 +175,15 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
       <p className="wwi-lead">Read it slowly.</p>
       <p className="wwi-sub">Change any word that doesn’t feel like yours.</p>
       <div className="wwi-gap" />
-      <textarea className="wwi-words" rows={1} maxLength={160} value={text} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
+      <div className="wwi-words-wrap">
+        <textarea className="wwi-words" rows={1} maxLength={160} value={text} readOnly={stamped} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
+        {/* received: a small paw stamp stays on the paper */}
+        {stamped && (
+          <svg className="wwi-stamp" viewBox="0 0 24 24" width="34" height="34" aria-hidden>
+            <PawShape />
+          </svg>
+        )}
+      </div>
       {changed && (
         <p className="wwi-from">
           from your wish · <em>“{star.wish.trim()}”</em>
@@ -184,10 +208,15 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
           <small>Sísí would say</small>“{offer}”
         </button>
       ) : null /* the words are already right: Sísí says nothing, the way on is below */}
-      <div className="wwi-actions">
-        <button type="button" className="ds-btn ds-btn--primary" disabled={!text.trim()} onClick={() => onBegin(text.trim())}>
-          I receive this
-        </button>
+      <div className="wwi-actions wwi-actions--hold">
+        <HoldToReceive
+          disabled={!text.trim()}
+          onReceived={() => {
+            setStamped(true);
+            // the stamp settles on the paper, then the walk
+            setTimeout(() => onBegin(text.trim()), 1100);
+          }}
+        />
       </div>
     </Pane>
   );

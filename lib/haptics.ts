@@ -11,6 +11,7 @@
  *   fulfilled  a wish marked fulfilled                medium · pause · light
  *   starlight  a little Starlight gathers ("✦ +1")    very light · pause · light
  *   error      something could not be saved           two short taps
+ *   receive    the words are held and received        one light tap
  *
  * Never for scrolling, typing, ordinary navigation taps or continuous
  * breathing animation.
@@ -21,7 +22,7 @@
  * back to a 0.97 → 1 press on the control that was used — nothing else.
  */
 
-export type HapticKind = "select" | "breath" | "footprint" | "wish" | "fulfilled" | "starlight" | "error";
+export type HapticKind = "select" | "breath" | "footprint" | "wish" | "fulfilled" | "starlight" | "error" | "receive";
 
 const PATTERN: Record<HapticKind, number | number[]> = {
   select: 10,
@@ -31,6 +32,7 @@ const PATTERN: Record<HapticKind, number | number[]> = {
   fulfilled: [22, 160, 10],
   starlight: [6, 70, 12],
   error: [14, 60, 14],
+  receive: 18,
 };
 
 const KEY = "sisi:haptics";

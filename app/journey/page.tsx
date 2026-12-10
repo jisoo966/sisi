@@ -820,6 +820,8 @@ export default function JourneyPage() {
   // world to ~12% while she rests; talking as you walk slows it to ~40%.
   const [speaking, setSpeaking] = useState(false);
   const [walkLine, setWalkLine] = useState<null | "intro" | "done" | "kept">(null);
+  // the walk began with a claim on the paper (the words were just read and held)
+  const claimed = useRef(false);
   const walkLineRef = useRef(walkLine);
   walkLineRef.current = walkLine;
   // (walking with a wish never stops the world: Sísí keeps walking as she speaks)
@@ -961,6 +963,7 @@ export default function JourneyPage() {
     if (!s) return;
     setAffirmation(s.id, words);
     markToday({ read: true, starId: s.id });
+    claimed.current = true;
     startWalkWith(s);
   };
   // ③ the small step (kept on the wish, as a small step), then ④ maybe a postcard
@@ -1061,6 +1064,7 @@ export default function JourneyPage() {
     return () => clearTimeout(t);
   }, [walkLine]);
   const endCarry = () => {
+    claimed.current = false;
     setWalkLine(null);
     setCarried(null);
     introShown.current = null;
@@ -1949,7 +1953,11 @@ export default function JourneyPage() {
                     key: "walk-intro",
                     // the wish, said once as you set out — as it is written, already
                     // true (living in the end); then it simply rides along in the sky
-                    text: (
+                    // just claimed on the paper: the words were held a moment ago,
+                    // so she only says she is coming along
+                    text: claimed.current ? (
+                      "I’ll walk with you."
+                    ) : (
                       <>
                         “{affirmationFor(carried).replace(/[.。]$/, "")}.”
                         <br />
