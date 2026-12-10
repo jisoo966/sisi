@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { FocusPaper } from "@/components/ds";
 import type { Star } from "@/lib/myStars";
 import { affirmationFor } from "@/lib/today";
-import { HoldToReceive, PawShape } from "@/components/sisi/journey-v2/HoldToReceive";
+import { HoldToReceive } from "@/components/sisi/journey-v2/HoldToReceive";
 
 /**
  * WalkWithItPaper — the two papers of "Walk with it" (the home's one action).
@@ -101,17 +101,6 @@ export function WalkWithItPaper({
         .wwi-actions { margin-top: 22px; display: grid; gap: 4px; justify-items: center; }
         .wwi-actions--hold { margin-top: 18px; }
         .wwi-words-wrap { position: relative; }
-        /* the stamp: pressed into the paper's corner, a crayon paw in ink */
-        .wwi-stamp {
-          position: absolute; right: 10px; bottom: -12px; fill: var(--sisi-ink); opacity: 0.82;
-          transform: rotate(-14deg); animation: wwi-stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
-        }
-        @keyframes wwi-stamp {
-          0% { opacity: 0; transform: rotate(-14deg) scale(1.5); }
-          60% { opacity: 0.9; transform: rotate(-14deg) scale(0.94); }
-          100% { opacity: 0.82; transform: rotate(-14deg) scale(1); }
-        }
-        @media (prefers-reduced-motion: reduce) { .wwi-stamp { animation: none; } }
         .wwi-actions .ds-btn { width: 100%; }
         /* small steps: a quiet list, one picked */
         .wwi-choices { display: flex; flex-direction: column; gap: 8px; }
@@ -177,12 +166,6 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
       <div className="wwi-gap" />
       <div className="wwi-words-wrap">
         <textarea className="wwi-words" rows={1} maxLength={160} value={text} readOnly={stamped} onChange={(e) => setText(e.target.value)} aria-label="The words you walk with" />
-        {/* received: a small paw stamp stays on the paper */}
-        {stamped && (
-          <svg className="wwi-stamp" viewBox="0 0 24 24" width="34" height="34" aria-hidden>
-            <PawShape />
-          </svg>
-        )}
       </div>
       {changed && (
         <p className="wwi-from">
@@ -214,7 +197,7 @@ function Affirm({ star, onBegin }: { star: Star; onBegin: (a: string) => void })
           onReceived={() => {
             setStamped(true);
             // the stamp settles on the paper, then the walk
-            setTimeout(() => onBegin(text.trim()), 1100);
+            setTimeout(() => onBegin(text.trim()), 1400);
           }}
         />
       </div>
