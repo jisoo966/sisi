@@ -1,18 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { Star } from "@/lib/myStars";
-import { addSign } from "@/lib/myStars";
+import { WritingPage } from "@/components/sisi/WritingPage";
+import { PaperToast } from "@/components/sisi/journey-v2/PaperToast";
+import { haptic } from "@/lib/haptics";
+import { addSign, type Star } from "@/lib/myStars";
+import { createMoment } from "@/lib/momentStore";
 import { awardStarlight } from "@/lib/starlight";
-import { FocusPaper, PrimaryButton, TextAction } from "@/components/ds";
 
 /**
- * EveningReflection — at night SiSi pauses beneath the Current Star and asks
- * one short thing: "What felt good today?"
+ * EveningReflection — at night Sísí asks one short thing: "What felt good
+ * today?" — on the same writing page as every other note (WritingPage).
  *
  * Offered at most once per evening (after 7pm), only when nothing else is
- * open, and never required: "Not tonight" closes it until tomorrow.
- * The sentence is saved to the Current Star's timeline; one Little Light.
+ * open, and never required: closing it is "not tonight" until tomorrow.
+ * The sentence is kept with the Current Star (a sign) and Starlight.
  */
 
 const KEY = "sisi:evening-offered";
@@ -51,73 +53,61 @@ export function EveningReflection({
   onClose: () => void;
 }) {
   const [text, setText] = useState("");
-  const [done, setDone] = useState<null | string>(null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) {
-      markOffered();
-      setText("");
-      setDone(null);
-      setSaving(false);
-    }
+    if (!open) return;
+    markOffered();
+    setError("");
+    setSaving(false);
   }, [open]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2400);
+    return () => clearTimeout(t);
+  }, [toast]);
 
-  const leave = async () => {
+  const save = async () => {
     const note = text.trim();
     if (!note || saving) return;
     setSaving(true);
-    if (star) {
-      try {
-        const sign = await addSign(star.id, note);
-        // "What felt good today?" is Something good, saved to the Star
-        // Starlight shows itself (the shared "✦ +1")
-        await awardStarlight({ source: "something_good_saved", sourceId: sign.id, starId: star.id });
-      } catch {
-        // ignore — keep the evening gentle
+    setError("");
+    try {
+      if (star) {
+        const sign = await addSign(star.id, note, "manual", "something_good");
+        awardStarlight({ source: "something_good_saved", sourceId: sign.id, starId: star.id });
+      } else {
+        await createMoment({ source: "journey_capture", type: "something_good", text: note, image: null, starId: null });
       }
+      setText("");
+      onClose();
+      setToast(star ? `Kept. It’s part of “${star.wish}” now.` : "Kept. It’s in your Moments.");
+    } catch {
+      haptic("error");
+      setError("It didn’t save just now. Try once more?");
     }
-    setDone("");
-    setTimeout(onClose, 2200);
+    setSaving(false);
   };
 
   return (
-    <FocusPaper open={open} onClose={onClose} title="Evening reflection" titleId="ev-title" className="ev-focus">
-      <div className="ev-body">
-        {done === null ? (
-          <>
-            <p className="t-card-title ev-title">What felt good today?</p>
-            <textarea
-              className="ds-field ev-input"
-              rows={2}
-              maxLength={200}
-              placeholder="One sentence is enough."
-              aria-label="What felt good today?"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-            />
-            <div className="ds-actions">
-              <PrimaryButton block loading={saving} disabled={!text.trim()} onClick={leave}>
-                Leave a little light
-              </PrimaryButton>
-              <TextAction onClick={onClose}>Not tonight</TextAction>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="t-card-title ev-title">Kept with your Star.</p>
-            {done && <p className="t-body" style={{ margin: 0, color: "var(--ink-80)" }}>{done}</p>}
-          </>
-        )}
-      </div>
-      <style jsx global>{`
-        /* left, as every paper in the app */
-        .ev-body { text-align: left; }
-        .ev-title { margin: 4px 0 16px; }
-        .ev-input { text-align: left; }
-        .ev-plus { display: flex; align-items: center; justify-content: flex-start; gap: 8px; font-family: var(--font-editorial); font-weight: 500; font-size: var(--text-screen-title); margin: 0 0 8px; }
-        .ev-plus img { width: 28px; height: 28px; }
-      `}</style>
-    </FocusPaper>
+    <>
+      <WritingPage
+        open={open}
+        onClose={onClose}
+        label="Evening reflection"
+        question="What felt good today?"
+        text={text}
+        onText={setText}
+        wish={star}
+        saving={saving}
+        canSave={!!text.trim()}
+        onSave={save}
+        error={error}
+        maxLength={200}
+      />
+      <PaperToast message={toast} />
+    </>
   );
 }

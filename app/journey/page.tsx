@@ -1169,6 +1169,7 @@ export default function JourneyPage() {
   }, []);
 
   // the first Starlight in the meadow (a walk, a note on the way): remember to say it
+  const [firstLightSoon, setFirstLightSoon] = useState(false); // her line waits for the "Kept…" paper
   useEffect(
     () =>
       onStarlight((r) => {
@@ -1177,7 +1178,14 @@ export default function JourneyPage() {
         markHint("firstStarlight");
         // a walk's own line comes first ("You made space…"); the award lands with it
         if (walkLineRef.current === "done" || walkLineRef.current === "kept") firstLightPending.current = true;
-        else setFirstLightLine(true);
+        // one message at a time: a note's "Kept…" paper goes first (≈2.4 s)
+        else {
+          setFirstLightSoon(true);
+          setTimeout(() => {
+            setFirstLightSoon(false);
+            setFirstLightLine(true);
+          }, 2700);
+        }
       }),
     [],
   );
@@ -1185,7 +1193,7 @@ export default function JourneyPage() {
   const pointingAtWorlds = firstLightLine && !walkLine && tour === 0 && isWalking;
   // the home's one invitation (until today's walk, or "Later" for this visit)
   const todayLineOn =
-    !!featuredStar && !carried && !today.walked && !todayLater && tour === 0 && !firstLightLine && first === null && !walkLine && starsLoaded;
+    !!featuredStar && !carried && !today.walked && !todayLater && tour === 0 && !firstLightLine && !firstLightSoon && first === null && !walkLine && starsLoaded;
   useEffect(() => {
     document.documentElement.classList.toggle("first-light", pointingAtWorlds);
     return () => document.documentElement.classList.remove("first-light");
@@ -1221,6 +1229,8 @@ export default function JourneyPage() {
     const t1 = setTimeout(async () => {
       const [stars, moments] = await Promise.all([loadStars(), loadMoments()]);
       if (!alive) return;
+      // tonight her evening question is the one ask (EveningReflection); no second one first
+      if (eveningDue() && walkingStars(stars).length > 0) return;
       const sug = suggestionFor({
         greeting: g,
         name,
@@ -1779,7 +1789,7 @@ export default function JourneyPage() {
         <CompanionCues
           // the first-time words are said whatever the hour
           visible={
-            !mapWelcome && !giftOpen && !meadowToast && // one message at a time
+            !mapWelcome && !giftOpen && !meadowToast && !firstLightSoon && // one message at a time
             ((isWalking && !busy && !panelOpen && !chatOpen && !leavingTo && (env === "day" || first !== null) && !quiet && tour !== 2) ||
             // Customize, the first time: her words about Starlight, above the sheet
             (starlightLine && satchelOpen && isWalking) ||
