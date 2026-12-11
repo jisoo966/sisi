@@ -307,7 +307,7 @@ function afterAward(r: AwardResult) {
 
 /** Starlight feedback: fired after each award attempt that earned (or hit the day's limit). */
 /** Sísí's one line the very first time Starlight is earned */
-export const FIRST_STARLIGHT_LINE = "This time together added a little Starlight. Gather some, and bring something new into our walk.";
+export const FIRST_STARLIGHT_LINE = "You earned a little Starlight. Spend it on new things for our walk.";
 
 /** what was done, in a few words (the feedback names it) */
 export const STARLIGHT_FOR: Partial<Record<StarlightSource, string>> = {
