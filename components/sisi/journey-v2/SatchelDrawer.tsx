@@ -4,7 +4,7 @@ import { fxAnchorRef } from "@/lib/fxAnchors";
 import { softGlint } from "@/lib/fx";
 import { haptic } from "@/lib/haptics";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { clearStarlightNew } from "@/lib/starlightNew";
+import { affordable, clearStarlightNew, markAffordableSeen, newlyAffordable, seenBalance, setSeenBalance } from "@/lib/starlightNew";
 import { WORLDS, equipWorld, useEquippedWorld } from "@/lib/worlds";
 import type { WorldId } from "@/lib/starlight";
 import { routeAhead } from "@/lib/journeyRoute";
@@ -112,6 +112,61 @@ export function SatchelDrawer({
   useEffect(() => {
     if (open && initialTab) setTab(initialTab);
   }, [open, initialTab]);
+
+  /* what changed since the Map was last open: the Starlight counts up from
+     what it was, and a category with something new to afford gets a dot */
+  const [freshTabs, setFreshTabs] = useState<Set<Tab>>(() => new Set());
+  const [shown, setShown] = useState<number | null>(null);
+  const [counting, setCounting] = useState(false);
+  const session = useRef(false);
+  const countRaf = useRef(0);
+  // while open, the number follows the Starlight (a purchase, a new award)
+  useEffect(() => {
+    if (!open || !session.current || countRaf.current) return;
+    setShown(balance);
+    setSeenBalance(balance);
+  }, [balance, open]);
+  useEffect(() => {
+    if (!open) {
+      session.current = false;
+      cancelAnimationFrame(countRaf.current);
+      countRaf.current = 0;
+      setFreshTabs(new Set());
+      setShown(null);
+      setCounting(false);
+      return;
+    }
+    if (!ready || session.current) return;
+    session.current = true;
+    setFreshTabs(new Set(newlyAffordable(CATALOG, balance, owned).map((i) => i.kind as Tab)));
+    markAffordableSeen(affordable(CATALOG, balance, owned).map((i) => i.id));
+    const from = Math.min(seenBalance(), balance);
+    const to = balance;
+    setSeenBalance(to);
+    const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (from >= to || still) {
+      setShown(to);
+      return;
+    }
+    setShown(from);
+    // after the sheet has risen: up, quickly at first, settling on the new number
+    const dur = Math.min(1200, 420 + (to - from) * 90);
+    const t0 = performance.now() + 420;
+    const step = (now: number) => {
+      const k = Math.min(1, Math.max(0, (now - t0) / dur));
+      if (k > 0) setCounting(true);
+      setShown(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) countRaf.current = requestAnimationFrame(step);
+      else {
+        countRaf.current = 0;
+        setCounting(false);
+        haptic("starlight");
+      }
+    };
+    countRaf.current = requestAnimationFrame(step);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ready]);
+  useEffect(() => () => cancelAnimationFrame(countRaf.current), []);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -423,7 +478,7 @@ export function SatchelDrawer({
             aria-label={`${balance} Starlight`}
           >
             <StarGlyph size={16} />
-            <span key={balance} className="sd-balance-n">{ready ? balance : "·"}</span>
+            <span className={`sd-balance-n${counting ? " is-counting" : ""}`}>{ready ? (shown ?? balance) : "·"}</span>
           </span>
         </>
       }
@@ -441,12 +496,20 @@ export function SatchelDrawer({
             className={`sd-tab${tab === t.id ? " is-on" : ""}`}
             onClick={() => {
               setTab(t.id);
+              setFreshTabs((f) => {
+                if (!f.has(t.id)) return f;
+                const n = new Set(f);
+                n.delete(t.id);
+                return n;
+              });
               setNote(null);
               setDone(null);
               if (draft) endPreview(); // a preview ends with any other tap
             }}
           >
             <t.Icon size={26} />
+            {/* something here there is now enough Starlight for */}
+            {freshTabs.has(t.id) && tab !== t.id && <span className="sd-tab-dot" aria-hidden />}
           </button>
         ))}
       </div>
@@ -521,7 +584,15 @@ export function SatchelDrawer({
           transition: background var(--motion-instant) ease, color var(--motion-instant) ease, transform var(--motion-instant) ease;
           -webkit-tap-highlight-color: transparent;
         }
+        .sd-tab { position: relative; }
         .sd-tab:active { transform: scale(0.94); }
+        /* the same small gold dot as on Customize */
+        .sd-tab-dot {
+          position: absolute; top: 7px; right: calc(50% - 22px); width: 8px; height: 8px; border-radius: 9999px;
+          background: #f6c64e; box-shadow: 0 0 6px rgba(246, 198, 78, 0.75);
+          animation: sd-dot-in 520ms var(--ease-sisi) 600ms both;
+        }
+        @keyframes sd-dot-in { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
         .sd-tab.is-on { background: var(--ink-08); color: var(--sisi-ink); }
         .sd-tab:focus-visible { outline: 2px solid var(--sisi-ink); outline-offset: 2px; }
         /* Starlight as a chip: the star and what there is, in one quiet pill */
@@ -624,7 +695,9 @@ export function SatchelDrawer({
         .sd-bar-note, .sd-msg { font-family: var(--font-ui); font-size: var(--text-meta); color: var(--ink-60); letter-spacing: 0.005em; }
         .sd-msg { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
         .sd-msg.is-done { color: var(--sisi-ink); animation: sd-in 360ms var(--ease-sisi) both; }
-        .sd-balance-n { animation: sd-in 420ms var(--ease-sisi) both; }
+        .sd-balance-n { display: inline-block; transition: transform 260ms var(--ease-sisi), color 260ms ease; }
+        /* counting up: the number lifts a little and warms */
+        .sd-balance-n.is-counting { transform: scale(1.16); color: #9a6f12; }
         @keyframes sd-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
       `}</style>
     </FocusPaper>
