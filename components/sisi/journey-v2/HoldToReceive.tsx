@@ -37,13 +37,13 @@ export function PawShape() {
 const stampDate = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" }).toUpperCase();
 
 /** rubber texture: rough edges, and specks where the ink didn't take */
-function InkFilter({ id, seed = 3 }: { id: string; seed?: number }) {
+function InkFilter({ id, seed = 3, specks = "-2.2 2" }: { id: string; seed?: number; specks?: string }) {
   return (
     <filter id={id} x="-8%" y="-8%" width="116%" height="116%">
       <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="2" seed="7" result="edge" />
       <feDisplacementMap in="SourceGraphic" in2="edge" scale="2.2" result="rough" />
       <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="3" seed={seed} result="grain" />
-      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2" result="take" />
+      <feColorMatrix in="grain" type="matrix" values={`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${specks}`} result="take" />
       <feComposite in="rough" in2="take" operator="in" />
     </filter>
   );
@@ -75,10 +75,16 @@ function StampFace({ fill }: { fill: number }) {
   return (
     <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden>
       <defs>
-        <InkFilter id="sf-ink" seed={5} />
+        {/* the face is inked evenly: only a few specks, a little lighter where the light falls */}
+        <InkFilter id="sf-ink" seed={5} specks="-12 10.2" />
+        <radialGradient id="sf-press" cx="0.42" cy="0.4">
+          <stop offset="0" stopColor="#c06253" />
+          <stop offset="1" stopColor="#a44c40" />
+        </radialGradient>
         <mask id="sf-paw">
           <rect width="100" height="100" fill="#fff" />
-          <g transform="translate(29 27) scale(1.75)" fill="#000">
+          {/* about half the face, sitting a touch low of centre (the toes are light) */}
+          <g transform="translate(23.6 25.2) scale(2.2)" fill="#000">
             <PawShape />
           </g>
         </mask>
@@ -98,7 +104,7 @@ function StampFace({ fill }: { fill: number }) {
         opacity={fill > 0 ? 0.9 : 0}
       />
       <g filter="url(#sf-ink)">
-        <circle cx="50" cy="50" r="40" fill={INK} mask="url(#sf-paw)" />
+        <circle cx="50" cy="50" r="40" fill="url(#sf-press)" mask="url(#sf-paw)" />
       </g>
     </svg>
   );
