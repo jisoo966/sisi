@@ -1986,7 +1986,7 @@ export default function JourneyPage() {
                     // just claimed on the paper: the words were held a moment ago,
                     // so she only says she is coming along
                     text: claimed.current ? (
-                      "I’ll walk with you."
+                      "Let’s walk toward it."
                     ) : (
                       <>
                         “{affirmationFor(carried).replace(/[.。]$/, "")}.”
