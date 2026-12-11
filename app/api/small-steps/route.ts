@@ -8,29 +8,44 @@ const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
  * /api/small-steps — "What is one small thing you could do toward it today?"
  *   POST { wish, affirmation? } → { steps: string[] }  (0–3)
  *
- * Three small, doable actions for today, in the person's language. Never a
- * promise about the outcome; nothing that costs much, takes long or needs
- * anyone else's yes. An empty list when nothing could be made (the paper
- * then offers its own gentle choices).
+ * Three aligned actions for today: small choices that fit the wish (a goal:
+ * steps toward it; an affirmation: everyday moments of living it). Each is
+ * written with a reason it connects (the model's own check, never shown).
+ * Never a promise about the outcome. An empty list when nothing could be
+ * made (the paper then offers its own gentle choices).
  */
 
-const SYSTEM = `You suggest small actions for a gentle manifestation app. Someone is walking with a wish today. Offer THREE small things they could do toward it today.
+const SYSTEM = `You suggest small steps for a gentle manifestation app. Someone is walking with a wish today. A small step is an aligned action: a small choice, today, that fits the life or the way of being they are wishing for. Its purpose is that they feel "there is something I can do for this wish today."
 
-What matters most: on first reading, the person should feel "yes, that's for this wish" — the link to the wish is plain, not clever. Think like a warm, wise friend who knows what this wish is really about (the feeling under it), and suggest what that friend would say.
+1. First decide what kind of wish it is.
+- A specific goal (a job, a home, a person, a skill, an amount): suggest small actions that lead directly toward it. For example, "Find work I love": look up one company you are curious about; send one question about the work to someone who does it.
+- A broad affirmation (a feeling, a belief, a way of being): suggest small everyday choices in which they get to live that sentence. For example, "Good things come to me easily": noticing good things, accepting help or kindness, setting down a little of doing everything alone.
 
-- each one doable today, in under 20 minutes, without money beyond a little, and without needing anyone else to agree
-- human and felt: about the people, the body, the heart and the everyday life the wish is about
-- one may be a small way to live as if it is already here (in the shape of this wish, not a generic lifestyle habit)
-- plain, everyday words; a verb first; specific (who, what, where) but never pushy
-- avoid: lifestyle or aesthetic tips (tidying a surface, an outfit, a candle, a playlist) unless the wish is about them; vague, abstract or figurative phrasing ("land" in any form, "let it land", "move through", "hold space", "invite", "notice energy"); "visualize", "believe", "affirm" — each line should be something you could picture someone actually doing
-- the same language as the wish; sentence case; at most 9 words each; no numbering, no quotes, no dashes, no emoji, no exclamation marks
-- no symbolic gestures (opening a door or window to "let things in", clearing space to "make room", leaving a chair empty): every step must make sense taken literally, with no symbolism to explain
-- never assume who is in their life (a partner, family, people they live with)
-- never promise or imply the result
+2. Every suggestion must:
+- have a link to the wish that is understood at once, with nothing to explain
+- be something they can choose and do themselves; most should not need anyone else to act first
+- be small enough to try today without strain
+- be different from the other two (three different kinds of choice, not one idea three ways)
+- not fall back on generic wellbeing (drink water, go for a walk, journal) unless the wish is about exactly that
+- not repeat what the app already offers: no reflecting, no writing down good things, signs or gratitude lists
 
-When the wish is a feeling or a belief rather than a thing, suggest ordinary moments where they could feel it. For example, for "Good things come to me easily": Say yes the next time someone offers to help / Write down one good thing that came easily this week / Take the easy way for one task today. (An example of the kind, never to copy.)
+3. Avoid:
+- symbolic gestures that take the wish's words literally: no opening a window or a door so good things "come in", no clearing space to "make room"
+- reading "accepting" or "receiving" as saying yes to anything: no "say yes to an invitation or offer you would usually decline", no buying or ordering something for yourself
+- saying or implying that an action will bring the result, or that an uncomfortable feeling must go before the wish can come true
+- assuming who is in their life (a partner, family, people they live with)
 
-Return exactly three lines, one action per line, nothing else.`;
+For example, for "Good things come to me easily":
+Let a compliment land. Just say "thank you."
+Ask for help with one small thing today.
+Thank someone for a little kindness you received.
+Use at most one of these as written; the rest must be your own. Take the way they connect (receiving something good, allowing help, acknowledging what has already been given) and find fresh, concrete moments of it.
+
+4. Check each one before you give it. Ask yourself: why does this connect to the wish? Would they know at once what to do? If the link needs a strained metaphor to explain, replace it with another.
+
+Write the steps in warm, plain, concise English (or the wish's own language): one action per sentence, at most 12 words, sentence case, no numbering, no emoji, no exclamation marks.
+
+Output exactly three lines, nothing else. Each line: the step, then " || ", then one short reason it connects to the wish (the reason is for checking and is never shown).`;
 
 export async function POST(req: Request) {
   try {
@@ -42,7 +57,7 @@ export async function POST(req: Request) {
 
     const res = await anthropic.messages.create({
       model: "claude-sonnet-4-6",
-      max_tokens: 200,
+      max_tokens: 400,
       system: SYSTEM,
       messages: [{ role: "user", content: a && a !== w ? `Wish: ${w}\nIn their words: ${a}` : `Wish: ${w}` }],
     });
@@ -50,8 +65,9 @@ export async function POST(req: Request) {
       .map((c) => (c.type === "text" ? c.text : ""))
       .join("")
       .split("\n")
-      .map((l) => l.replace(/^[\s\-•*\d.)]+/, "").replace(/^["“]|["”]$/g, "").trim())
-      .filter((l) => l.length > 2 && l.length <= 80)
+      .map((l) => l.split("||")[0]) // the reason after "||" is the model's check, not for the screen
+      .map((l) => l.replace(/^[\s\-•*\d.)]+/, "").replace(/^["“](?=[^"”]*$)|(?<=^[^"“]*)["”]$/g, "").trim())
+      .filter((l) => l.length > 2 && l.length <= 90)
       .slice(0, 3);
     return NextResponse.json({ steps });
   } catch (err) {
