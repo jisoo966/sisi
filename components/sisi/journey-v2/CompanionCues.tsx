@@ -32,6 +32,8 @@ export type SpokenLine = {
   text: React.ReactNode;
   kicker?: string;
   actions?: { label: string; act: (e?: React.MouseEvent<HTMLElement>) => void; quiet?: boolean }[];
+  /** one quiet text link under the actions (e.g. "Choose a different step") */
+  link?: { label: string; act: () => void };
   onDismiss?: () => void;
   /** "sky": centred in the upper-middle clear sky, clear of Sísí and any discovery object */
   placement?: "sky";
@@ -294,6 +296,11 @@ export function CompanionCues({
                 )}
               </div>
             ) : null}
+            {shown.link && (
+              <button type="button" className="ds-text-action cc-more" onClick={shown.link.act}>
+                {shown.link.label}
+              </button>
+            )}
           </SisiSpeechBubble>
         )}
       </AnimatePresence>
@@ -335,6 +342,8 @@ export function CompanionCues({
         /* the home's line: the words you walk with today, and today's quiet checks */
         .today-words { display: block; font-style: italic; font-size: 1.12em; line-height: 1.3; }
         .kept-ask { display: block; margin-top: 8px; }
+        /* a chosen step: upright and the largest line (not another affirmation) */
+        .step-words { display: block; font-size: 1.14em; line-height: 1.3; }
         .cc-kicker { margin: 0 0 4px; font-family: var(--font-ui); font-weight: 500; font-size: var(--text-meta); color: var(--ink-60); letter-spacing: 0.005em; }
         /* her choices sit on one row under her words (Yes, please · Not now) */
         .cc-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; margin: 8px 0 0 -12px; }
@@ -361,6 +370,10 @@ export function CompanionCues({
         .cc-actions .cc-link { min-height: 40px; white-space: nowrap; }
         .cc-thought .cc-actions--wrap { flex-wrap: wrap; }
         .cc-link { color: var(--sisi-ink); font-weight: 500; }
+        .cc-more {
+          display: block; margin: 8px 0 0; padding: 6px 0; min-height: 0; font-family: var(--font-ui); font-size: 13px; color: var(--ink-60);
+          text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+        }
         .cc-link--quiet { color: var(--ink-60) !important; font-weight: 400; }
         .cc-link:disabled { color: var(--ink-60); opacity: 1; }
         .cc-x { position: absolute !important; right: 0; top: 0; color: var(--ink-60); }

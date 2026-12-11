@@ -99,6 +99,7 @@ import { useStarAscent } from "@/lib/useStarAscent";
 import { createClient } from "@/lib/supabase/client";
 import { ensureTodaysMessage, type AngelMessage } from "@/lib/angelMessages";
 import { addSign, loadSigns, loadStars, type Star, restStar, walkingStars } from "@/lib/myStars";
+import { activeStep, chooseStepFor, markStepTried, settleStep, triedToday, useSmallStep } from "@/lib/smallStep";
 import { loadMoments } from "@/lib/momentStore";
 import { readAndMarkVisit, suggestionFor, type Suggestion } from "@/lib/todaysSuggestion";
 import { careByStar } from "@/lib/starCare";
@@ -448,7 +449,7 @@ export default function JourneyPage() {
   /** "Leave a small note" after a walk: the writing page, right here */
   const [noteOpen, setNoteOpen] = useState(false);
   // "Walk with it" from the home: ① the words (affirm), ③④ after the walk (step)
-  const [wwi, setWwi] = useState<null | "affirm" | "step">(null);
+  const [wwi, setWwi] = useState<null | "affirm" | "step" | "tried">(null);
   const [wwiStar, setWwiStar] = useState<Star | null>(null);
   /** a postcard was offered at the end of the walk: when it closes, the walk is kept */
   const postcardPending = useRef(false);
@@ -819,7 +820,7 @@ export default function JourneyPage() {
   // a focused moment and a particularly meaningful line. Writing slows the
   // world to ~12% while she rests; talking as you walk slows it to ~40%.
   const [speaking, setSpeaking] = useState(false);
-  const [walkLine, setWalkLine] = useState<null | "intro" | "done" | "kept">(null);
+  const [walkLine, setWalkLine] = useState<null | "intro" | "done" | "kept" | "stepKept" | "notYet">(null);
   // the walk began with a claim on the paper (the words were just read and held)
   const claimed = useRef(false);
   const walkLineRef = useRef(walkLine);
@@ -985,29 +986,42 @@ export default function JourneyPage() {
     setTimeout(() => goToStars(), 380);
   };
   // ③ the small step (kept on the wish, as a small step), then ④ maybe a postcard
+  // the small step kept for the wish being walked with (lib/smallStep)
+  const smallStep = useSmallStep(carried?.id);
+  // ③ chosen: kept for the wish (nothing to report today); Sísí says so
   const chooseStep = (step: string | null) => {
     const s = wwiStar ?? carried;
+    setWwi(null);
     if (!step || !s) {
-      setWwi(null);
       setWalkLine("kept");
       return;
     }
+    chooseStepFor(s.id, step);
     markToday({ step });
-    addSign(s.id, step, "manual", "small_step")
-      .then((sign) => awardStarlight({ source: "small_step_saved", sourceId: sign.id, starId: s.id, silent: true }))
-      .catch(() => {});
+    setWalkLine("stepKept");
   };
-  const choosePostcard = (keep: boolean) => {
+  // "I tried it": kept on the wish (and Starlight); then, if you like, how it felt
+  const tryStep = () => {
+    const s = carried;
+    const step = activeStep(smallStep)?.text;
+    if (!s || !step) return;
+    markStepTried(s.id);
+    addSign(s.id, step, "manual", "small_step")
+      .then((sign) => awardStarlight({ source: "small_step_saved", sourceId: sign.id, starId: s.id }))
+      .catch(() => {});
+    setWwiStar(s);
+    setWwi("tried");
+  };
+  // already tried today: no ask, just today's quiet line
+  useEffect(() => {
+    if (walkLine === "done" && triedToday(smallStep)) setWalkLine("kept");
+  }, [walkLine, smallStep]);
+  const feelStep = (line: string | null, again: boolean) => {
     const s = wwiStar ?? carried;
     setWwi(null);
-    if (!keep || !s) {
-      setWalkLine("kept");
-      return;
-    }
-    postcardPending.current = true;
-    setMomentAsk({ question: "How is this moment connected to your wish?", star: s });
-    primeKeyboard();
-    setMomentOpen(true);
+    if (s) settleStep(s.id, again);
+    if (line && s) addSign(s.id, line, "manual").catch(() => {});
+    setWalkLine("kept");
   };
   // once we've landed, Sísí says a few words, then lets you simply walk
   useEffect(() => {
@@ -1050,7 +1064,7 @@ export default function JourneyPage() {
   }, [carried, isWalking, busy, panelOpen, chatOpen]);
   // the line rests a little while, then Sísí simply walks on
   useEffect(() => {
-    if (walkLine !== "kept") return;
+    if (walkLine !== "kept" && walkLine !== "stepKept" && walkLine !== "notYet") return;
     const t = setTimeout(() => {
       setWalkLine(null);
       // the first day: after the first walk, the Map — it says what Starlight is
@@ -1995,7 +2009,34 @@ export default function JourneyPage() {
                       </>
                     ),
                   }
-                : walkLine === "done"
+                : walkLine === "stepKept"
+                ? { key: "step-kept", text: "I’ll keep this little step here for you." }
+                : walkLine === "notYet"
+                ? { key: "step-not-yet", text: "That’s all right. It will be here when you’re ready." }
+                : walkLine === "done" && activeStep(smallStep) && !triedToday(smallStep)
+                ? {
+                    // the step you chose for this wish: asked once, never counted
+                    key: "step-ask",
+                    kicker: carried.wish,
+                    text: (
+                      <>
+                        <span className="step-words">{asSentence(smallStep!.text)}</span>
+                        <span className="kept-ask">How did it go?</span>
+                      </>
+                    ),
+                    actions: [
+                      { label: "I tried it", act: tryStep },
+                      { label: "Not yet", quiet: true, act: () => setWalkLine("notYet") },
+                    ],
+                    link: {
+                      label: "Choose a different step",
+                      act: () => {
+                        setWwiStar(carried);
+                        setWwi("step");
+                      },
+                    },
+                  }
+                : walkLine === "done" && !activeStep(smallStep) && !triedToday(smallStep)
                 ? {
                     // the walk is time given to the wish (not progress toward it)
                     key: "walk-done",
@@ -2003,7 +2044,7 @@ export default function JourneyPage() {
                       <>
                         You made space for this wish today.
                         <br />
-                        Is there one small thing you could do toward it?
+                        Is there one small step you’d like to take for it?
                       </>
                     ),
                     actions: [
@@ -2018,18 +2059,13 @@ export default function JourneyPage() {
                     ],
                   }
                 : {
-                    // ⑤ kept — what you chose stays with you; nothing is promised
+                    // kept — today's walk (and the step, if it was tried today); nothing is promised
                     key: "walk-kept",
-                    // the same shape as the morning's: a quiet line above, the words, her ask
-                    kicker: today.step ? "Your small step for today" : undefined,
-                    text: today.step ? (
-                      <>
-                        <em className="today-words">“{asSentence(today.step).replace(/[.]$/, "")}.”</em>
-                        <span className="kept-ask">Whenever you do it, tell me how it felt.</span>
-                      </>
-                    ) : (
-                      today.postcard ? "Today’s walk and its postcard are kept. Come back whenever you like." : "Today’s walk is kept. Come back whenever you like."
-                    ),
+                    text: triedToday(smallStep)
+                      ? "You tried your little step today."
+                      : today.postcard
+                      ? "Today’s walk and its postcard are kept. Come back whenever you like."
+                      : "Today’s walk is kept. Come back whenever you like.",
                     // written right here, never a trip up to the Stars
                     actions: [{ label: "Leave a small note", act: () => { primeKeyboard(); setNoteOpen(true); setWalkLine(null); } }],
                   }
@@ -2150,13 +2186,15 @@ export default function JourneyPage() {
           onClose={() => {
             const was = wwi;
             setWwi(null);
-            if (was === "step") setWalkLine("kept"); // put away after the walk: still kept
+            if (was === "tried" && wwiStar) settleStep(wwiStar.id, false); // put away: kept as tried, done
+            if (was === "step" || was === "tried") setWalkLine("kept"); // put away after the walk: still kept
           }}
           onBegin={beginTodayWalk}
           onReceived={receiveToday}
           onSeeCalendar={seeTodayOnCalendar}
           onStep={chooseStep}
-          onPostcard={choosePostcard}
+          onFeel={feelStep}
+          stepText={smallStep?.text ?? null}
         />
 
         <DailyPractice

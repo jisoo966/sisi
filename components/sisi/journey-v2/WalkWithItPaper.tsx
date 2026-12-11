@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { SisiChatCharacter } from "@/components/sisi/journey-v2/SisiChatCharacter";
-import { FocusPaper } from "@/components/ds";
+import { FocusPaper, IconCheck, StarGlyph } from "@/components/ds";
 import type { Star } from "@/lib/myStars";
 import { affirmationFor } from "@/lib/today";
 import { HoldToReceive } from "@/components/sisi/journey-v2/HoldToReceive";
@@ -14,14 +14,16 @@ import { HoldToReceive } from "@/components/sisi/journey-v2/HoldToReceive";
  *   affirm   ① read the wish as words you walk with; change any word that
  *            isn't yours (Sísí can help phrase it) → hold the paw on the
  *            words' paper (Sísí peeks over it) → a stamp stays → the walk
- *   step     ③ after the walk: one small thing you could do toward it today
- *            (three of Sísí's, or your own; "Not today" is always fine)
- *            ④ then, if you like, keep this moment as a postcard
+ *   step     ③ after the ritual: one small step you'd like to take for this wish
+ *            (your own words; "Help me find a step" offers three). It is
+ *            kept for the wish (lib/smallStep) — nothing to report today.
+ *   tried    ④ "I tried it": kept on the wish, and, if you like, one line on
+ *            how it felt (never needed for the step to count)
  *
- * ② (the walk) and ⑤ (kept) happen in the meadow itself, in Sísí's words.
+ * ② (the walk) and Sísí's asks happen in the meadow itself, in her words.
  */
 
-type Mode = "affirm" | "step";
+type Mode = "affirm" | "step" | "tried";
 
 const FALLBACK_STEPS = [
   "Write one line about how it would feel",
@@ -38,7 +40,8 @@ export function WalkWithItPaper({
   onReceived,
   onSeeCalendar,
   onStep,
-  onPostcard,
+  onFeel,
+  stepText,
 }: {
   open: boolean;
   mode: Mode;
@@ -52,25 +55,30 @@ export function WalkWithItPaper({
   onSeeCalendar: () => void;
   /** ③ chosen (or null: not today) */
   onStep: (step: string | null) => void;
-  /** ④ "Keep a postcard" (false: not now) */
-  onPostcard: (keep: boolean) => void;
+  /** ④ how it felt (null: skipped), and whether to do it again tomorrow */
+  onFeel: (line: string | null, again: boolean) => void;
+  /** ④ the step that was tried */
+  stepText?: string | null;
 }) {
-  const [stage, setStage] = useState<"choose" | "postcard">("choose");
   // Sísí on the sheet's top edge: listening; eyes closed while you hold the paw
   const [held, setHeld] = useState(false);
-  useEffect(() => {
-    if (open) setStage("choose");
-  }, [open, mode]);
   return (
     <FocusPaper
       open={open && !!star}
       onClose={onClose}
-      title={mode === "affirm" ? "Walk with it" : stage === "postcard" ? "A postcard" : "A small step"}
+      title={mode === "affirm" ? "Walk with it" : mode === "tried" ? "Your little step" : "A small step"}
       titleId="wwi-title"
       className="wwi-focus"
       decoration={mode === "affirm" ? <SisiChatCharacter expression={held ? "comfort" : "listening"} /> : undefined}
     >
-      {star && (mode === "affirm" ? <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} onReceived={onReceived} onSeeCalendar={onSeeCalendar} onHeldChange={setHeld} /> : <Step key={`s-${star.id}`} star={star} stage={stage} setStage={setStage} onStep={onStep} onPostcard={onPostcard} />)}
+      {star &&
+        (mode === "affirm" ? (
+          <Affirm key={`a-${star.id}`} star={star} onBegin={onBegin} onReceived={onReceived} onSeeCalendar={onSeeCalendar} onHeldChange={setHeld} />
+        ) : mode === "tried" ? (
+          <Tried key={`t-${star.id}`} star={star} step={stepText ?? ""} onFeel={onFeel} />
+        ) : (
+          <Step key={`s-${star.id}`} star={star} onStep={onStep} />
+        ))}
       <style jsx global>{`
         .wwi-body { padding-bottom: 4px; }
         /* one order on every paper: the title above (FocusPaper) → Sísí's ask
@@ -155,6 +163,37 @@ export function WalkWithItPaper({
         .wwi-choice--wait { color: transparent; background: linear-gradient(90deg, rgba(0,0,0,0.03), rgba(0,0,0,0.07), rgba(0,0,0,0.03)); background-size: 200% 100%; animation: wwiWait 1.4s linear infinite; }
         @keyframes wwiWait { to { background-position: -200% 0; } }
         .wwi-own { width: 100%; margin-top: 2px; }
+        /* the wish this step is for, always on top */
+        .wwi-wish {
+          margin: 0 0 8px; font-family: var(--font-ui); font-size: 13px; line-height: 1.35; color: var(--ink-60);
+          overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .wwi-field {
+          display: block; width: 100%; min-height: 0; resize: none; margin: 0; field-sizing: content; box-sizing: border-box;
+          padding: 13px 14px; border: 1px solid transparent; border-radius: 14px; background: rgba(255, 252, 244, 0.55);
+          border-image: url("/assets/ui/sketch-box-thin-ink.svg") 24 / 24px / 0 stretch;
+          font-family: var(--font-editorial); font-size: var(--text-dialogue); line-height: 1.35; color: var(--sisi-ink); outline: none;
+        }
+        .wwi-field::placeholder { color: var(--ink-40, rgba(0, 0, 0, 0.35)); }
+        .wwi-find {
+          display: inline-flex; align-items: center; gap: 6px; margin: 12px 0 0 2px; padding: 6px 0; background: none; border: 0; cursor: pointer;
+          font-family: var(--font-editorial); font-size: var(--text-body); color: var(--sisi-ink);
+          text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+        }
+        .wwi-find svg { color: var(--sisi-gold, #d4a82a); }
+        .wwi-mine {
+          display: block; margin: 6px 0 0 2px; padding: 8px 0; background: none; border: 0; cursor: pointer;
+          font-family: var(--font-ui); font-size: 14px; color: var(--ink-60);
+          text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px;
+        }
+        /* the step: upright and the largest thing (not another affirmation) */
+        .wwi-step { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: calc(var(--text-dialogue) * 1.2); line-height: 1.3; color: var(--sisi-ink); text-wrap: pretty; }
+        .wwi-again { display: inline-flex; align-items: center; gap: 9px; margin: 10px 0 0; padding: 6px 0; cursor: pointer; font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink); }
+        .wwi-again input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .wwi-box { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--ink-40, rgba(0,0,0,.35)); color: var(--sisi-paper, #fff); }
+        .wwi-again input:checked + .wwi-box { background: var(--sisi-ink); border-color: var(--sisi-ink); }
+        .wwi-again input:focus-visible + .wwi-box { outline: 2px solid var(--sisi-ink); outline-offset: 2px; }
+        .wwi-tried { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink); }
       `}</style>
     </FocusPaper>
   );
@@ -281,61 +320,61 @@ function Affirm({
   );
 }
 
-/* ③ one small step, then ④ a postcard if you like */
-function Step({
-  star,
-  stage,
-  setStage,
-  onStep,
-  onPostcard,
-}: {
-  star: Star;
-  stage: "choose" | "postcard";
-  setStage: (s: "choose" | "postcard") => void;
-  onStep: (s: string | null) => void;
-  onPostcard: (keep: boolean) => void;
-}) {
-  const [steps, setSteps] = useState<string[] | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [own, setOwn] = useState<string | null>(null);
+/* the wish a step is for: information, quietly on top */
+function WishTag({ star }: { star: Star }) {
+  return <p className="wwi-wish">{star.wish}</p>;
+}
 
-  useEffect(() => {
-    let alive = true;
+/* ③ one small step you'd like to take (your words, or one of three) */
+function Step({ star, onStep }: { star: Star; onStep: (s: string | null) => void }) {
+  const [text, setText] = useState("");
+  const [steps, setSteps] = useState<string[] | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const showing = finding || steps !== null; // the three, in place of the field
+
+  const find = () => {
+    setFinding(true);
+    setPicked(null);
     fetch("/api/small-steps", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ wish: star.wish, affirmation: affirmationFor(star) }),
     })
       .then((r) => r.json())
-      .then(({ steps }: { steps: string[] }) => alive && setSteps(steps?.length ? steps : FALLBACK_STEPS))
-      .catch(() => alive && setSteps(FALLBACK_STEPS));
-    return () => {
-      alive = false;
-    };
-  }, [star]);
-
-  const chosen = own !== null ? own.trim() : picked;
+      .then(({ steps }: { steps: string[] }) => setSteps(steps?.length ? steps : FALLBACK_STEPS))
+      .catch(() => setSteps(FALLBACK_STEPS))
+      .finally(() => setFinding(false));
+  };
+  const chosen = (showing ? picked : text.trim()) || null;
 
   return (
-    <AnimatePresence mode="wait" initial={false}>
-      {stage === "choose" ? (
-        <Pane k="choose">
-          <p className="wwi-q">What is one small thing you could do toward it today?</p>
-          <p className="wwi-sub">It can be very small.</p>
-          <div className="wwi-gap" />
-          <div className={`wwi-choices${own === null && picked ? " has-pick" : ""}`} role="group" aria-label="Small steps">
+    <Pane k="choose">
+      <WishTag star={star} />
+      <p className="wwi-q">What’s one small step you’d like to take?</p>
+      <p className="wwi-sub">Starting small is more than enough.</p>
+      <div className="wwi-gap" />
+      {!showing ? (
+        <>
+          <textarea
+            className="wwi-field"
+            rows={1}
+            maxLength={90}
+            placeholder="In your own words"
+            aria-label="Your small step"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
+          <button type="button" className="wwi-find" onClick={find}>
+            <StarGlyph size={14} /> Help me find a step
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="wwi-choices" role="group" aria-label="Small steps">
             {(steps ?? ["", "", ""]).map((s, i) =>
-              steps ? (
-                <button
-                  key={s}
-                  type="button"
-                  className="wwi-choice"
-                  aria-pressed={own === null && picked === s}
-                  onClick={() => {
-                    setOwn(null);
-                    setPicked(s);
-                  }}
-                >
+              steps && !finding ? (
+                <button key={s} type="button" className="wwi-choice" aria-pressed={picked === s} onClick={() => setPicked(s)}>
                   <span className="wwi-dot" aria-hidden />
                   <span>{s}</span>
                 </button>
@@ -345,53 +384,68 @@ function Step({
                 </span>
               ),
             )}
-            {own === null ? (
-              <button type="button" className="wwi-choice wwi-choice--own" onClick={() => setOwn("")}>
-                <span className="wwi-dot" aria-hidden />
-                <span>Write my own</span>
-              </button>
-            ) : (
-              <input
-                className="ds-field wwi-own"
-                autoFocus
-                maxLength={90}
-                placeholder="Something small, for today"
-                value={own}
-                onChange={(e) => setOwn(e.target.value)}
-              />
-            )}
           </div>
-          <div className="wwi-actions">
-            <button
-              type="button"
-              className="ds-btn ds-btn--primary"
-              disabled={!chosen}
-              onClick={() => {
-                onStep(chosen!);
-                setStage("postcard");
-              }}
-            >
-              I will try this
-            </button>
-            <button type="button" className="ds-text-action" onClick={() => onStep(null)}>
-              Not today
-            </button>
-          </div>
-        </Pane>
-      ) : (
-        <Pane k="postcard">
-          <p className="wwi-q">Would you like to keep this moment?</p>
-          <p className="wwi-sub">A photo or a few words, if you like.</p>
-          <div className="wwi-actions">
-            <button type="button" className="ds-btn ds-btn--primary" onClick={() => onPostcard(true)}>
-              Keep a postcard
-            </button>
-            <button type="button" className="ds-text-action" onClick={() => onPostcard(false)}>
-              Not now
-            </button>
-          </div>
-        </Pane>
+          <button
+            type="button"
+            className="wwi-mine"
+            onClick={() => {
+              if (picked) setText(picked); // what you picked, to change in your own words
+              setSteps(null);
+              setPicked(null);
+            }}
+          >
+            {picked ? "Change the words" : "Write my own"}
+          </button>
+        </>
       )}
-    </AnimatePresence>
+      <div className="wwi-actions">
+        <button type="button" className="ds-btn ds-btn--primary" disabled={!chosen} onClick={() => chosen && onStep(chosen)}>
+          I’ll try this
+        </button>
+        <button type="button" className="ds-text-action" onClick={() => onStep(null)}>
+          Not today
+        </button>
+      </div>
+    </Pane>
+  );
+}
+
+/* ④ tried: kept on the wish; one line on how it felt, only if you like */
+function Tried({ star, step, onFeel }: { star: Star; step: string; onFeel: (line: string | null, again: boolean) => void }) {
+  const [line, setLine] = useState("");
+  const [again, setAgain] = useState(false); // by default it's done, kept as tried
+  return (
+    <Pane k="tried">
+      <WishTag star={star} />
+      <p className="wwi-step">{step}</p>
+      <p className="wwi-tried">
+        <IconCheck size={15} /> You tried it. It’s kept with your wish.
+      </p>
+      <label className="wwi-again">
+        <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
+        <span className="wwi-box" aria-hidden>{again && <IconCheck size={13} />}</span>
+        Do this again tomorrow
+      </label>
+      <div className="wwi-gap" />
+      <p className="wwi-q">How did it feel?</p>
+      <div className="wwi-gap" style={{ height: 10 }} />
+      <textarea
+        className="wwi-field"
+        rows={1}
+        maxLength={200}
+        placeholder="One line, if you like"
+        aria-label="How did it feel?"
+        value={line}
+        onChange={(e) => setLine(e.target.value)}
+      />
+      <div className="wwi-actions">
+        <button type="button" className="ds-btn ds-btn--primary" disabled={!line.trim()} onClick={() => onFeel(line.trim(), again)}>
+          Keep it
+        </button>
+        <button type="button" className="ds-text-action" onClick={() => onFeel(null, again)}>
+          Skip
+        </button>
+      </div>
+    </Pane>
   );
 }
