@@ -364,7 +364,7 @@ export function WritingPage({
             .wp-wish-option.is-none { color: var(--ink-60); font-size: 14px; min-height: 44px; }
             /* A sign · A small step: one pill, one side filled */
             .wp-kinds {
-              display: inline-flex; gap: 2px; margin: var(--space-3) 0 0; padding: 3px;
+              display: inline-flex; gap: 2px; margin: var(--space-4) 0 0; padding: 3px;
               border: 1px solid transparent; border-image: url("/assets/ui/sketch-pill-thin-ink.svg") 24 / 20px / 0 stretch;
             }
             .wp-kind {
@@ -416,13 +416,13 @@ export function WritingPage({
             @media (max-height: 700px) {
               .wp-head { padding-top: 0; }
               .wp-body { padding-top: 2px; }
-              .wp-field { min-height: 24px !important; }
-              .wp-wish { min-height: 44px; padding-top: 6px; padding-bottom: 6px; font-size: 15px; }
+              .wp-field { min-height: 22px !important; }
+              .wp-wish { min-height: 42px; padding-top: 6px; padding-bottom: 6px; font-size: 15px; }
               .wp-wish-label { -webkit-line-clamp: 1; }
-              .wp-kinds { margin-top: var(--space-2); }
+              .wp-kinds { margin-top: 14px; }
               .wp-extra { padding-top: var(--space-2); }
               .wp-kind { min-height: 32px; font-size: 14px; }
-              .wp-q { margin: var(--space-2) 0 6px; font-size: var(--text-dialogue); }
+              .wp-q { margin: var(--space-2) 0 4px; font-size: var(--text-dialogue); }
             }
             .wp-tools-gap { flex: 1; }
             .wp-save { min-height: 40px !important; height: 40px; padding: 0 20px !important; }
