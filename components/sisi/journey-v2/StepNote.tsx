@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { WritingPage, type WritingPhoto } from "@/components/sisi/WritingPage";
+import { KIND_QUESTION, WritingPage, type WritingPhoto } from "@/components/sisi/WritingPage";
 import { compress } from "@/components/sisi/journey-v2/MomentCapture";
 import { PaperToast } from "@/components/sisi/journey-v2/PaperToast";
 import { haptic } from "@/lib/haptics";
 import { createMoment } from "@/lib/momentStore";
-import type { Star } from "@/lib/myStars";
+import type { EntryKind, Star } from "@/lib/myStars";
 
 /**
  * StepNote — after a small step was tried, "Add a note or photo": the same
@@ -20,11 +20,14 @@ export function StepNote({ open, star, step, onClose }: { open: boolean; star: S
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState<string | null>(null);
+  /** it's about the small step (a sign can still be chosen) */
+  const [kind, setKind] = useState<EntryKind>("small_step");
 
   useEffect(() => {
     if (!open) return;
     setSaving(false);
     setError("");
+    setKind("small_step");
   }, [open]);
   useEffect(() => {
     if (!toast) return;
@@ -53,7 +56,7 @@ export function StepNote({ open, star, step, onClose }: { open: boolean; star: S
     try {
       await createMoment({
         source: "journey_capture",
-        type: "general",
+        type: kind,
         text: text.trim() || null,
         image: photo?.dataURL ?? null,
         imageWidth: photo?.width,
@@ -77,23 +80,25 @@ export function StepNote({ open, star, step, onClose }: { open: boolean; star: S
         open={open}
         onClose={onClose}
         label="How did it feel?"
-        question="One line is enough."
+        question={kind === "small_step" ? "How did it feel?" : KIND_QUESTION[kind]}
         text={text}
         onText={setText}
         photo={photo}
         onPhoto={onPhoto}
         onRemovePhoto={() => setPhoto(null)}
         wish={star}
+        kind={kind}
+        onKind={setKind}
         extra={
-          <div className="sn-head">
-            <p className="sn-step">{step}</p>
-            <p className="sn-q">How did it feel?</p>
-            <style jsx>{`
-              .sn-head { padding: 2px 2px 0; }
-              .sn-step { margin: 0; font-family: var(--font-ui); font-size: var(--text-meta); line-height: 1.4; color: var(--ink-60); }
-              .sn-q { margin: 6px 0 0; font-family: var(--font-editorial); font-size: var(--text-dialogue); line-height: 1.35; color: var(--sisi-ink); }
-            `}</style>
-          </div>
+          // about this step: its words, small, above the question
+          kind === "small_step" ? (
+            <p className="sn-step">
+              {step}
+              <style jsx>{`
+                .sn-step { margin: 0; font-family: var(--font-ui); font-size: var(--text-meta); line-height: 1.4; color: var(--ink-60); }
+              `}</style>
+            </p>
+          ) : undefined
         }
         saving={saving}
         canSave={canSave}

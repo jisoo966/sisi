@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FilterChip } from "@/components/ds";
-import { WritingPage } from "@/components/sisi/WritingPage";
+import { KIND_QUESTION, WritingPage } from "@/components/sisi/WritingPage";
 import { PaperToast } from "@/components/sisi/journey-v2/PaperToast";
 import { haptic } from "@/lib/haptics";
 import { addSign, type EntryKind, type Sign, type Star } from "@/lib/myStars";
@@ -14,11 +13,6 @@ import { awardStarlight } from "@/lib/starlight";
  * as everywhere; the wish is the one being carried; a sign or a small step,
  * kept exactly like Reflect on today (its Star's journal + Moments + Starlight).
  */
-
-const KIND: Record<EntryKind, { chip: string; ph: string }> = {
-  something_good: { chip: "A sign", ph: "What showed up for this wish today?" },
-  small_step: { chip: "A small step", ph: "What small step did you take?" },
-};
 
 /** My small step: “Call someone I love.” */
 function stepHint(step: string): string {
@@ -46,8 +40,8 @@ export function WalkNote({
   /** today's chosen small step: the note starts as that step, already written (yours to change) */
   step?: string | null;
 }) {
-  // the kind is optional: a moment is enough; a sign or a small step if you like
-  const [kind, setKind] = useState<EntryKind | null>(null);
+  // a sign, or a small step
+  const [kind, setKind] = useState<EntryKind>("something_good");
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +53,7 @@ export function WalkNote({
     setError("");
     setSaving(false);
     // after the small step: about that step (its words wait, in grey, as the field's hint)
-    if (step && !plain) setKind("small_step");
+    setKind(step && !plain ? "small_step" : "something_good");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
@@ -74,7 +68,7 @@ export function WalkNote({
     setSaving(true);
     setError("");
     try {
-      const sign = await addSign(star.id, t, "manual", kind ?? undefined);
+      const sign = await addSign(star.id, t, "manual", plain ? undefined : kind);
       awardStarlight({ source: kind === "small_step" ? "small_step_saved" : "something_good_saved", sourceId: sign.id, starId: star.id });
       onSaved?.(sign);
       setText("");
@@ -93,22 +87,12 @@ export function WalkNote({
         open={open}
         onClose={onClose}
         label="Leave a small note"
-        question={question ?? (kind === "small_step" && step && !plain ? stepHint(step) : kind ? KIND[kind].ph : "What happened along the way?")}
+        question={question ?? (plain ? "What happened along the way?" : kind === "small_step" && step ? stepHint(step) : KIND_QUESTION[kind])}
         text={text}
         onText={setText}
         wish={star}
-        extra={
-          plain ? undefined : (
-          // optional, and tapping again lets it go (choosing keeps the keyboard up)
-          <div className="ds-chip-row" role="group" aria-label="What kind of moment (optional)" onMouseDown={(e) => e.preventDefault()}>
-            {(Object.keys(KIND) as EntryKind[]).map((k) => (
-              <FilterChip key={k} selected={kind === k} onClick={() => setKind((c) => (c === k ? null : k))}>
-                {KIND[k].chip}
-              </FilterChip>
-            ))}
-          </div>
-          )
-        }
+        kind={plain ? undefined : kind}
+        onKind={plain ? undefined : setKind}
         saving={saving}
         canSave={!!text.trim()}
         onSave={save}

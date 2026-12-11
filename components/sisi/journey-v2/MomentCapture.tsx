@@ -6,8 +6,7 @@ import { loadStars, walkingStars } from "@/lib/myStars";
 import { createMoment } from "@/lib/momentStore";
 import { markHint } from "@/lib/hints";
 import { awardStarlight } from "@/lib/starlight";
-import { WritingPage, type WritingPhoto } from "@/components/sisi/WritingPage";
-import { FilterChip } from "@/components/ds";
+import { KIND_QUESTION, WritingPage, type WritingPhoto } from "@/components/sisi/WritingPage";
 import type { EntryKind } from "@/lib/myStars";
 import { PaperToast } from "@/components/sisi/journey-v2/PaperToast";
 
@@ -47,8 +46,8 @@ export function MomentCapture({
   const [stars, setStars] = useState<Star[]>([]);
   const [wish, setWish] = useState<Star | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  /** optional: a sign, or a small step (else simply a moment) */
-  const [kind, setKind] = useState<EntryKind | null>(null);
+  /** a sign, or a small step */
+  const [kind, setKind] = useState<EntryKind>("something_good");
 
   // put away (✕ or a tap outside) keeps what was written; saving clears it
   useEffect(() => {
@@ -91,7 +90,7 @@ export function MomentCapture({
     try {
       const saved = await createMoment({
         source: "journey_capture",
-        type: kind ?? "general",
+        type: kind,
         text: text.trim() || null,
         image: photo?.dataURL ?? null,
         imageWidth: photo?.width,
@@ -105,7 +104,7 @@ export function MomentCapture({
       setPhoto(null);
       setText("");
       setWish(null);
-      setKind(null);
+      setKind("something_good");
       onSaved?.();
       onClose();
       if (!quiet) setToast(wish ? `Kept. It’s part of “${wish.wish}” now.` : "Kept. It’s in your Moments.");
@@ -121,7 +120,7 @@ export function MomentCapture({
         open={open}
         onClose={close}
         label="Capture a moment"
-        question={question ?? "What would you like to keep from today?"}
+        question={question ?? KIND_QUESTION[kind]}
         text={text}
         onText={setText}
         photo={photo}
@@ -130,21 +129,8 @@ export function MomentCapture({
         wish={wish}
         wishes={stars}
         onWish={setWish}
-        extra={
-          // the same writing everywhere: what kind of moment, if you like
-          <div className="ds-chip-row" role="group" aria-label="What kind of moment (optional)" onMouseDown={(e) => e.preventDefault()}>
-            {(
-              [
-                ["something_good", "A sign"],
-                ["small_step", "A small step"],
-              ] as const
-            ).map(([k, label]) => (
-              <FilterChip key={k} selected={kind === k} onClick={() => setKind((c) => (c === k ? null : k))}>
-                {label}
-              </FilterChip>
-            ))}
-          </div>
-        }
+        kind={kind}
+        onKind={setKind}
         saving={saving}
         canSave={canSave}
         onSave={save}

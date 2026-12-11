@@ -97,6 +97,7 @@ export function EveningReflection({
         open={open}
         onClose={onClose}
         label="Evening reflection"
+        title="Evening reflection"
         question="What felt good today?"
         text={text}
         onText={setText}

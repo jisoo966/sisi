@@ -17,7 +17,6 @@ import { activities, logActivity } from "@/lib/starActivity";
 import { primeKeyboard, takeKeyboard } from "@/lib/keyboard";
 import {
   ConfirmationDialog,
-  FilterChip,
   IconBack,
   IconBubble,
   IconButton,
@@ -40,7 +39,7 @@ import {
 import { SisiChatCharacter, type SisiChatExpression } from "@/components/sisi/journey-v2/SisiChatCharacter";
 import { StarLayers } from "@/components/sisi/journey-v2/StarLayers";
 import { PictureItAtmosphere } from "@/components/sisi/journey-v2/PictureItAtmosphere";
-import { WritingPage } from "@/components/sisi/WritingPage";
+import { KIND_QUESTION, WritingPage } from "@/components/sisi/WritingPage";
 import { StarJournal, type JournalKind } from "@/components/sisi/stars/StarJournal";
 
 /**
@@ -248,7 +247,7 @@ export function StarMemoryCard({
     setMode("practice");
   };
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const [kind, setKind] = useState<EntryKind | null>(null); // optional: a moment is enough
+  const [kind, setKind] = useState<EntryKind>("something_good"); // a sign, or a small step
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<Sign | null>(null);
@@ -1635,20 +1634,12 @@ export function StarMemoryCard({
         open={mode === "reflect"}
         onClose={() => setMode(reflectBack)}
         label="Reflect on today"
-        question={kind ? KIND[kind].ph : "What happened along the way?"}
+        question={KIND_QUESTION[kind]}
         text={text}
         onText={setText}
         wish={star}
-        extra={
-          // choosing the kind keeps the keyboard up
-          <div className="ds-chip-row" role="group" aria-label="What kind of moment (optional)" onMouseDown={(e) => e.preventDefault()}>
-            {(Object.keys(KIND) as EntryKind[]).map((k) => (
-              <FilterChip key={k} selected={kind === k} onClick={() => setKind((c) => (c === k ? null : k))}>
-                {KIND[k].chip}
-              </FilterChip>
-            ))}
-          </div>
-        }
+        kind={kind}
+        onKind={setKind}
         saving={saving}
         canSave={!!text.trim()}
         onSave={save}
