@@ -99,6 +99,7 @@ import { useStarAscent } from "@/lib/useStarAscent";
 import { createClient } from "@/lib/supabase/client";
 import { ensureTodaysMessage, type AngelMessage } from "@/lib/angelMessages";
 import { addSign, loadSigns, loadStars, type Star, restStar, walkingStars } from "@/lib/myStars";
+import { StepNote } from "@/components/sisi/journey-v2/StepNote";
 import { activeStep, chooseStepFor, markStepTried, settleStep, triedToday, useSmallStep } from "@/lib/smallStep";
 import { loadMoments } from "@/lib/momentStore";
 import { readAndMarkVisit, suggestionFor, type Suggestion } from "@/lib/todaysSuggestion";
@@ -1016,11 +1017,16 @@ export default function JourneyPage() {
   useEffect(() => {
     if (walkLine === "done" && triedToday(smallStep)) setWalkLine("kept");
   }, [walkLine, smallStep]);
-  const feelStep = (line: string | null, again: boolean) => {
+  const [stepNoteOpen, setStepNoteOpen] = useState(false);
+  const feelStep = (note: boolean, again: boolean) => {
     const s = wwiStar ?? carried;
     setWwi(null);
     if (s) settleStep(s.id, again);
-    if (line && s) addSign(s.id, line, "manual").catch(() => {});
+    if (note && s) {
+      primeKeyboard();
+      setStepNoteOpen(true); // her kept line waits until the page is put away
+      return;
+    }
     setWalkLine("kept");
   };
   // once we've landed, Sísí says a few words, then lets you simply walk
@@ -2179,6 +2185,17 @@ export default function JourneyPage() {
           />
         )}
 
+        {carried && smallStep && (
+          <StepNote
+            open={stepNoteOpen && isWalking}
+            star={carried}
+            step={smallStep.text}
+            onClose={() => {
+              setStepNoteOpen(false);
+              setWalkLine("kept");
+            }}
+          />
+        )}
         <WalkWithItPaper
           open={wwi !== null && isWalking}
           mode={wwi ?? "affirm"}

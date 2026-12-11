@@ -17,8 +17,8 @@ import { HoldToReceive } from "@/components/sisi/journey-v2/HoldToReceive";
  *   step     ③ after the ritual: one small step you'd like to take for this wish
  *            (your own words; "Help me find a step" offers three). It is
  *            kept for the wish (lib/smallStep) — nothing to report today.
- *   tried    ④ "I tried it": kept on the wish, and, if you like, one line on
- *            how it felt (never needed for the step to count)
+ *   tried    ④ "I tried it": the step is saved with the wish; Done, or (if you
+ *            like) a note or photo on the writing page (StepNote)
  *
  * ② (the walk) and Sísí's asks happen in the meadow itself, in her words.
  */
@@ -55,8 +55,8 @@ export function WalkWithItPaper({
   onSeeCalendar: () => void;
   /** ③ chosen (or null: not today) */
   onStep: (step: string | null) => void;
-  /** ④ how it felt (null: skipped), and whether to do it again tomorrow */
-  onFeel: (line: string | null, again: boolean) => void;
+  /** ④ done (note: open the writing page for a note or photo), and whether to do it again tomorrow */
+  onFeel: (note: boolean, again: boolean) => void;
   /** ④ the step that was tried */
   stepText?: string | null;
 }) {
@@ -66,7 +66,7 @@ export function WalkWithItPaper({
     <FocusPaper
       open={open && !!star}
       onClose={onClose}
-      title={mode === "affirm" ? "Walk with it" : mode === "tried" ? "Your little step" : "A small step"}
+      title={mode === "affirm" ? "Walk with it" : mode === "tried" ? "A little step, taken." : "A small step"}
       titleId="wwi-title"
       className="wwi-focus"
       decoration={mode === "affirm" ? <SisiChatCharacter expression={held ? "comfort" : "listening"} /> : undefined}
@@ -188,7 +188,7 @@ export function WalkWithItPaper({
         }
         /* the step: upright and the largest thing (not another affirmation) */
         .wwi-step { margin: 0; font-family: var(--font-editorial); font-weight: 400; font-size: calc(var(--text-dialogue) * 1.2); line-height: 1.3; color: var(--sisi-ink); text-wrap: pretty; }
-        .wwi-again { display: inline-flex; align-items: center; gap: 9px; margin: 10px 0 0; padding: 6px 0; cursor: pointer; font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink); }
+        .wwi-again { display: inline-flex; align-items: center; gap: 9px; margin: 16px 0 0; padding: 6px 0; cursor: pointer; font-family: var(--font-ui); font-size: 14px; color: var(--sisi-ink); }
         .wwi-again input { position: absolute; opacity: 0; width: 1px; height: 1px; }
         .wwi-box { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--ink-40, rgba(0,0,0,.35)); color: var(--sisi-paper, #fff); }
         .wwi-again input:checked + .wwi-box { background: var(--sisi-ink); border-color: var(--sisi-ink); }
@@ -410,40 +410,24 @@ function Step({ star, onStep }: { star: Star; onStep: (s: string | null) => void
   );
 }
 
-/* ④ tried: kept on the wish; one line on how it felt, only if you like */
-function Tried({ star, step, onFeel }: { star: Star; step: string; onFeel: (line: string | null, again: boolean) => void }) {
-  const [line, setLine] = useState("");
+/* ④ tried: the step is saved; a note or a photo only if you like */
+function Tried({ star, step, onFeel }: { star: Star; step: string; onFeel: (note: boolean, again: boolean) => void }) {
   const [again, setAgain] = useState(false); // by default it's done, kept as tried
   return (
     <Pane k="tried">
       <WishTag star={star} />
       <p className="wwi-step">{step}</p>
-      <p className="wwi-tried">
-        <IconCheck size={15} /> You tried it. It’s kept with your wish.
-      </p>
       <label className="wwi-again">
         <input type="checkbox" checked={again} onChange={(e) => setAgain(e.target.checked)} />
         <span className="wwi-box" aria-hidden>{again && <IconCheck size={13} />}</span>
         Do this again tomorrow
       </label>
-      <div className="wwi-gap" />
-      <p className="wwi-q">How did it feel?</p>
-      <div className="wwi-gap" style={{ height: 10 }} />
-      <textarea
-        className="wwi-field"
-        rows={1}
-        maxLength={200}
-        placeholder="One line, if you like"
-        aria-label="How did it feel?"
-        value={line}
-        onChange={(e) => setLine(e.target.value)}
-      />
-      <div className="wwi-actions">
-        <button type="button" className="ds-btn ds-btn--primary" disabled={!line.trim()} onClick={() => onFeel(line.trim(), again)}>
-          Keep it
+      <div className="wwi-actions" style={{ marginTop: 26 }}>
+        <button type="button" className="ds-btn ds-btn--primary" onClick={() => onFeel(false, again)}>
+          Done
         </button>
-        <button type="button" className="ds-text-action" onClick={() => onFeel(null, again)}>
-          Skip
+        <button type="button" className="ds-text-action" onClick={() => onFeel(true, again)}>
+          Add a note or photo
         </button>
       </div>
     </Pane>

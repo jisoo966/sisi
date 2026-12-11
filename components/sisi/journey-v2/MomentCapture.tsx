@@ -155,7 +155,7 @@ export function MomentCapture({
   );
 }
 
-function compress(dataURL: string, maxDim: number, quality: number): Promise<WritingPhoto> {
+export function compress(dataURL: string, maxDim: number, quality: number): Promise<WritingPhoto> {
   return new Promise((resolve, reject) => {
     const img = new window.Image();
     img.onload = () => {
